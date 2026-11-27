@@ -16,6 +16,7 @@ import './lib/escape.js';
 import './lib/exportmodel.js';
 import './lib/fatal.js';
 import './lib/formats.js';
+import './lib/history.js';
 import './lib/lookback.js';
 import './lib/moodlogic.js';
 import './lib/notes.js';

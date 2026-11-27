@@ -12,10 +12,13 @@ import { createRail } from './screens/rail.js';
 import { createSendSheet } from './screens/send-sheet.js';
 import { createRouter } from './router.js';
 import { guarded, reportProblem } from './lib/fatal.js';
+import { createHistory } from './lib/history.js';
 
 // Duplicated in the inline pre-paint script in index.html; keep in sync.
 const THEME_KEY = 'journal-theme';
 const SCREENS = ['front', 'signin', 'gate', 'today', 'lookback', 'save', 'notes'];
+
+let trail = { record() {} }; // browser history, set up by init()
 
 // Show one screen container (id "screen-<name>") and hide the rest.
 // Screens that don't exist yet are skipped. `who` sets the accent colours.
@@ -26,6 +29,7 @@ export function showScreen(name, who) {
   }
   if (who) document.body.dataset.who = who;
   else delete document.body.dataset.who;
+  trail.record(name);
 }
 
 function fillSigils() {
@@ -90,6 +94,8 @@ function init() {
   const notes = createNotes({ data, showScreen, rail: rails[3], demo, beforeSwitch });
   const router = createRouter({ demo, data, today, lookback, save, notes, sheet, rails, showScreen, showGate });
   const signOut = router.signOut;
+  const BACKABLE = ['today', 'lookback', 'save', 'notes'];
+  trail = createHistory({ go: (name) => router.navigate(BACKABLE.includes(name) ? name : 'front') });
   let doors;
   // Wait for the data layer (sign-in restored, or the real backend loaded) before any door can open.
   // Sample mode is ready at once; if the real backend cannot start, the message says so.

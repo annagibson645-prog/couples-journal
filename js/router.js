@@ -5,7 +5,10 @@
 //   signOut() itself stays the wipe, which "Reset sample data" uses.
 //   sheet: the shared send dialog; its text is wiped on sign-out and whenever the person moves to another screen
 //   rails: shared rails to wipe on sign-out; showGate(title, text, who, signOut)
-export function createRouter({ demo = false, data, today, lookback, save, notes = { show() {}, leave() {}, clear() {} }, sheet = { clear() {} }, rails = [], showScreen, showGate }) {
+const UNSYNCED = 'Some of your writing has not been saved online yet. Signing out now will discard it. Sign out anyway?';
+const NOT_WIPED = "Close the journal's other tabs, then sign out again.";
+
+export function createRouter({ demo = false, data, today, lookback, save, notes = { show() {}, leave() {}, clear() {} }, sheet = { clear() {} }, rails = [], showScreen, showGate, confirm = (text) => globalThis.confirm(text) }) {
   // Sign out: wait for a pending draft to be written, THEN wipe, so the write
   // cannot land after (and undo) the wipe.
   async function signOut() {
@@ -16,7 +19,20 @@ export function createRouter({ demo = false, data, today, lookback, save, notes 
     notes.clear(); // also drops its live listener
     sheet.clear();
     for (const r of rails) r.clear();
-    try { await data.signOut(); } finally { showScreen('front'); }
+    let result;
+    try {
+      result = await data.signOut();
+      // Writing that never reached the server is only thrown away if the person says so.
+      if (result && result.unsynced && !result.wiped) {
+        if (!confirm(UNSYNCED)) { showScreen('front'); return; } // still signed in
+        result = await data.signOut({ force: true });
+      }
+    } catch (e) {
+      showScreen('front');
+      throw e;
+    }
+    if (result && result.wiped === false) showGate('Sign-out needs one more step.', NOT_WIPED, undefined, true);
+    else showScreen('front');
   }
 
   function navigate(name) {
@@ -31,6 +47,7 @@ export function createRouter({ demo = false, data, today, lookback, save, notes 
     if (name === 'today') return today.show(session.door);
     if (name === 'lookback') return lookback.show(session.door);
     if (name === 'save') return save.show(session.door);
+    if (name === 'notes') return notes.show(session.door);
     return undefined;
   }
 

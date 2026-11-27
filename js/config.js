@@ -1,9 +1,8 @@
-// 'demo' keeps sample data in this browser only; 'firebase' is wired up in Phase B.
+// 'demo' keeps sample data in this browser only; 'firebase' is the live journal.
+// Keep 'demo' here: scripts/build-hosting.mjs switches the hosted copy to 'firebase'.
 export const MODE = 'demo';
 
-// The statement for real mode (MODE 'firebase'). Not shown yet: sample mode shows its own banner.
-// Shown together with the sign-in screen once the real backend is switched on.
-// Shown with the privacy statement in real mode.
+// Real mode (MODE 'firebase') shows these two on the sign-in screen; sample mode shows its own banner.
 export const SHARED_DEVICE_NOTE = 'On a shared device, always sign out when you are done.';
 
-export const PRIVACY_STATEMENT = "Your entries are stored on Google's servers (Firebase) and protected by your login. They are not end-to-end encrypted. The person who owns the Firebase project can technically view data in its console. No analytics, no trackers.";
+export const PRIVACY_STATEMENT = "Your entries are stored on Google's servers (Firebase) and protected by your login. They are not end-to-end encrypted. The person who runs this journal can view them in the database console and can reset your password. No analytics, no trackers.";

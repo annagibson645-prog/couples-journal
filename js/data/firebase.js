@@ -44,6 +44,8 @@ const MSG = {
   expired: 'Your sign-in has run out. Please sign in again.',
   disabled: 'This login has been turned off.',
   blank: 'Write something first.',
+  gone: 'That entry is no longer there.',
+  noteGone: 'That note is no longer there.',
   ownNotes: 'You can only delete your own notes.',
   badMood: 'Mood must be a whole number from 1 to 10.',
   badDay: 'Invalid day.',
@@ -367,6 +369,25 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
       return list.sort((a, b) => b.createdAt - a.createdAt);
     }),
 
+    // Changes the words only; the day and time stay as first written.
+    updateEntry: guard(async (id, text) => {
+      const s = requireSession();
+      if (typeof text !== 'string' || !text.trim()) throw friendlyError(MSG.blank);
+      if (text.length > LIMITS.entryText) throw friendlyError('That entry is too long to save.');
+      if (typeof id !== 'string' || !id) throw friendlyError(MSG.gone);
+      const ref = sdk.doc(db, 'users', s.uid, 'entries', id);
+      const snap = await sdk.getDoc(ref);
+      const v = snap.exists() ? snap.data() : null;
+      if (!v) throw friendlyError(MSG.gone);
+      await settle(sdk.setDoc(ref, { day: v.day, text, createdAt: v.createdAt, updatedAt: now() }), pendingMs);
+    }),
+
+    deleteMood: guard(async (day) => {
+      const s = requireSession();
+      if (typeof day !== 'string' || !DAY_RE.test(day)) throw friendlyError(MSG.badDay);
+      await settle(sdk.deleteDoc(sdk.doc(db, 'users', s.uid, 'moods', day)), pendingMs);
+    }),
+
     deleteEntry: guard(async (id) => {
       const s = requireSession();
       if (typeof id !== 'string' || !id) return;
@@ -433,6 +454,7 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
             if (!v || typeof v.text !== 'string' || !DOORS.includes(v.authorDoor)) continue;
             const n = { id: d.id, authorDoor: v.authorDoor, text: v.text, createdAt: finiteOr(v.createdAt, now()) };
             if (v.source === 'entry') n.source = 'entry';
+            if (typeof v.editedAt === 'number') n.edited = true;
             notes.push(n);
           }
           cb(notes.sort((a, b) => b.createdAt - a.createdAt));
@@ -444,6 +466,19 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
       }
       return stop;
     },
+
+    // New words only; the rules refuse any other change, and anyone but the author.
+    updateNote: guard(async (id, text) => {
+      const s = requireSession();
+      if (typeof text !== 'string' || !text.trim()) throw friendlyError(MSG.blank);
+      if (text.length > LIMITS.noteText) throw friendlyError('A note can be up to 2,000 characters.');
+      if (typeof id !== 'string' || !id) throw friendlyError(MSG.noteGone);
+      const ref = sdk.doc(db, 'notes', id);
+      const snap = await sdk.getDoc(ref);
+      if (!snap.exists()) throw friendlyError(MSG.noteGone);
+      if (snap.data().authorUid !== s.uid) throw friendlyError('You can only change your own notes.');
+      await settle(sdk.setDoc(ref, { ...snap.data(), text, editedAt: now() }), pendingMs);
+    }),
 
     deleteNote: guard(async (id) => {
       const s = requireSession();

@@ -6,6 +6,7 @@ import { makeEl } from './shared.js';
 export const SECTIONS = [
   { key: 'today', label: 'Today' },
   { key: 'lookback', label: 'Look back' },
+  { key: 'notes', label: 'Notes' },
   { key: 'save', label: 'Save your journal' },
   { key: 'signout', label: 'Sign out' },
 ];
@@ -15,8 +16,8 @@ const NOTES_LINE = 'Little letters for the two of us. Only the two of you can re
 // host: the <aside class="rail"> to fill. current: the section this screen is.
 // onNavigate(key) is called for any other section, including 'signout'.
 // current 'notes' is the shared Notes variant: violet sigil, a line about Notes,
-// no section buttons, and instead 'front' (back to the three doors) and 'signout'.
-// demo (sample mode): there is no one to sign out, so "Sign out" becomes "Back to the three doors".
+// only 'My journal' and 'signout'. Every variant has the back arrow at the top.
+// demo (sample mode): there is no one to sign out, so there is no "Sign out" button.
 export function createRail({ host, current, onNavigate, demo = false, document: doc = globalThis.document }) {
   const el = makeEl(doc);
   const inner = el('div', 'rail-in');
@@ -25,13 +26,22 @@ export function createRail({ host, current, onNavigate, demo = false, document: 
   const isNotes = current === 'notes';
   const nav = el('nav', 'rail-nav');
   nav.setAttribute('aria-label', isNotes ? 'Notes' : 'Sections');
-  inner.append(el('div', 'glow'), sigil, el('span', 'kicker', isNotes ? 'Shared · Both' : 'Journal · Private'), name);
+  // The back arrow sits at the very top of every journal screen. In sample mode the journal
+  // screens route it through 'signout' (which only returns to the doors there).
+  const back = el('button', 'rail-back', '← Back');
+  back.type = 'button';
+  back.dataset.nav = demo && !isNotes ? 'signout' : 'front';
+  back.setAttribute('aria-label', 'Back to the three doors');
+  back.addEventListener('click', (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    onNavigate(back.dataset.nav);
+  });
+  inner.append(el('div', 'glow'), back, sigil, el('span', 'kicker', isNotes ? 'Shared · Both' : 'Journal · Private'), name);
   if (isNotes) inner.appendChild(el('p', 'rail-tag', NOTES_LINE));
   inner.appendChild(nav);
-  const BACK = 'Back to the three doors';
-  const links = isNotes
-    ? [{ key: 'front', label: BACK }, ...(demo ? [] : [{ key: 'signout', label: 'Sign out' }])]
-    : SECTIONS.map((s) => (demo && s.key === 'signout' ? { ...s, label: BACK } : s));
+  // Sign out stays in the menu; sample mode has nobody to sign out.
+  const links = (isNotes ? [{ key: 'today', label: 'My journal' }, { key: 'signout', label: 'Sign out' }] : SECTIONS)
+    .filter((s) => !(demo && s.key === 'signout'));
   for (const s of links) {
     const b = el('button', '', s.label);
     b.type = 'button';

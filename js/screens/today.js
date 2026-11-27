@@ -25,6 +25,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
   let day = dayKey(now());
   let token = 0;             // bumps on show/clear so late replies are ignored
   let confirming = null;     // id of the entry showing "Delete this entry?"
+  let editing = null;        // { id, text } while one entry is being edited
   let entries = [];
   let draftTimer = null;     // pending debounced draft save
   const expanded = new Set(); // ids of long entries opened with Read more
@@ -129,6 +130,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
   function showMood(n) {
     for (const b of $('td-moons').children) b.setAttribute('aria-pressed', String(Number(b.dataset.score) === n));
     $('td-word').textContent = n ? `${moodWord(n)}.` : 'Choose the moon that fits.';
+    if ($('td-mood-clear')) $('td-mood-clear').hidden = !n;
   }
 
   async function chooseMood(n) {
@@ -150,6 +152,25 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
       showMood(previous);
       updateHint();
       setError(messageOf(err, 'Could not save your mood.'));
+    }
+  }
+
+  // A moon tapped by mistake: remove today's mood. Any few words stay in the field.
+  async function clearMood() {
+    syncDay();
+    if (score === null) return;
+    const t = token;
+    clearStatus();
+    try {
+      await data.deleteMood(day);
+      if (t !== token) return;
+      score = null;
+      savedNote = '';
+      showMood(null);
+      updateHint();
+    } catch (err) {
+      if (t !== token) return;
+      setError(messageOf(err, 'Could not clear your mood.'));
     }
   }
 
@@ -188,6 +209,12 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     for (const entry of entries) {
       const li = el('li', 'td-entry');
       li.appendChild(el('p', 'td-when', entryWhen(entry, today)));
+      if (editing && editing.id === entry.id) {
+        const box = editor(entry, li);
+        list.appendChild(li);
+        if (focus && focus.id === entry.id && focus.kind === 'edit-box') toFocus = box;
+        continue;
+      }
       const text = collapsibleText(doc, entry.id, entry.text, expanded);
       li.append(text.p, text.more);
       rows.push(text);
@@ -204,6 +231,12 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
         if (focus && focus.id === entry.id && focus.kind === 'yes') toFocus = yes;
       } else {
         if (sheet) actions.appendChild(entrySendButton(doc, { sheet, door: who, textEl: text.p, entryEl: li, text: entry.text, when: entryWhen(entry, today) }));
+        const edit = el('button', 'td-link', 'Edit');
+        edit.type = 'button';
+        edit.setAttribute('aria-label', `Edit the entry from ${entryWhen(entry, today)}`);
+        edit.addEventListener('click', () => { confirming = null; editing = { id: entry.id, text: entry.text }; renderEntries({ id: entry.id, kind: 'edit-box' }); });
+        actions.appendChild(edit);
+        if (focus && focus.id === entry.id && focus.kind === 'edit') toFocus = edit;
         const del = el('button', 'td-link', 'Delete');
         del.type = 'button';
         del.setAttribute('aria-label', `Delete the entry from ${entryWhen(entry, today)}`);
@@ -216,6 +249,44 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     }
     remeasure();
     if (toFocus) toFocus.focus();
+  }
+
+  // The open edit box for one entry. Typing is kept in `editing` so a redraw cannot lose it.
+  function editor(entry, li) {
+    const box = el('textarea', 'td-field td-area td-edit');
+    box.setAttribute('aria-label', 'Edit your entry');
+    box.value = editing.text;
+    box.addEventListener('input', () => { editing.text = box.value; });
+    const actions = el('div', 'td-entry-actions');
+    const keep = el('button', 'td-send', 'Save changes');
+    keep.type = 'button';
+    keep.addEventListener('click', () => saveEdit(entry.id, keep));
+    const cancel = el('button', 'td-link', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => { editing = null; renderEntries({ id: entry.id, kind: 'edit' }); });
+    actions.append(keep, cancel);
+    li.append(box, actions);
+    return box;
+  }
+
+  async function saveEdit(id, btn) {
+    const t = token;
+    const text = editing.text;
+    clearStatus();
+    if (!text.trim()) { setError(NOTHING_TO_SAVE); return; }
+    btn.disabled = true;
+    try {
+      await data.updateEntry(id, text);
+      if (t !== token) return;
+      editing = null;
+      expanded.delete(id);
+      await loadEntries(t, { id, kind: 'edit' });
+      if (t === token) setSaved();
+    } catch (err) {
+      if (t !== token) return;
+      btn.disabled = false;
+      setError(messageOf(err, 'Could not save your changes.'));
+    }
   }
 
   async function loadEntries(t, focus) {
@@ -302,6 +373,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     score = null;
     savedNote = '';
     confirming = null;
+    editing = null;
     entries = [];
     cancelDraft();
     expanded.clear();
@@ -324,6 +396,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
   buildMoons();
   $('td-save').addEventListener('click', saveEntry);
   $('td-note').addEventListener('blur', saveNote);
+  $('td-mood-clear')?.addEventListener('click', clearMood);
   $('td-note').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); saveNote(); }
   });

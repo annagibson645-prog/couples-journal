@@ -46,15 +46,18 @@ export function createLazyAdapter(load) {
     addEntry: forward('addEntry'),
     listEntries: forward('listEntries'),
     deleteEntry: forward('deleteEntry'),
+    updateEntry: forward('updateEntry'),
+    deleteMood: forward('deleteMood'),
     saveDraft: forward('saveDraft'),
     getDraft: forward('getDraft'),
     addNote: forward('addNote'),
     deleteNote: forward('deleteNote'),
+    updateNote: forward('updateNote'),
   };
 }
 
 // `onSessionLost` is called when Firebase signs this tab out behind its back (for example from another tab);
-// the app will reload there once the live login is wired.
+// the exported `data` reloads the page then, so nothing private stays on screen.
 export function pickAdapter(mode = MODE, config = firebaseConfig, loadModule = () => import('./firebase.js'), onSessionLost = null) {
   if (mode === 'demo') return createDemoAdapter();
   if (mode === 'firebase') {
@@ -77,4 +80,4 @@ export function pickAdapter(mode = MODE, config = firebaseConfig, loadModule = (
   return createLazyAdapter(async () => { throw new Error(NOT_CONNECTED); });
 }
 
-export const data = pickAdapter();
+export const data = pickAdapter(MODE, firebaseConfig, undefined, () => globalThis.location?.reload());

@@ -1,6 +1,10 @@
 /* Sign-in and gate screens. The sigil itself is cloned from the front page and
    styled by sigil.css; this file only lays out the two panels. */
-.signin { flex-direction: row; }
+.signin { position: relative; flex-direction: row; }
+.si-back { position: absolute; z-index: 2; top: 8px; left: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer; color: var(--fg);
+  font: italic 400 18px 'Newsreader', Georgia, 'Times New Roman', serif; }
+.si-back:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
 .si-side { position: relative; flex: 0 0 41%; display: flex; flex-direction: column; align-items: center;
   justify-content: center; padding: 40px 28px; border-right: 1px solid var(--line); overflow: hidden; }
 .si-sigil { --size: 300px; position: relative; display: flex; justify-content: center; }
@@ -28,7 +32,6 @@
 #si-name:focus { outline: none; }
 @media (hover: hover) { .si-link:hover { color: var(--acc); } }
 .si-form > .si-link { align-self: flex-start; margin-top: 18px; }
-.si-form > .si-back { margin-top: 30px; }
 
 .gate { align-items: center; justify-content: center; padding: 40px 20px; }
 .gate-box { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -36,10 +39,23 @@
 
 @media (max-width: 760px) {
   .signin { flex-direction: column; }
-  .si-side { flex: none; padding: 32px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .si-side { flex: none; padding: 60px 20px 32px; border-right: 0; border-bottom: 1px solid var(--line); }
   .si-sigil { --size: min(220px, 60vw); }
   .si-side .name { font-size: 40px; }
   .si-form { padding: 28px 20px 40px; }
   .si-title { font-size: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .si-go { transition: none; } }
+.si-form > .si-privacy { margin-top: 24px; max-width: 52ch; font-size: 15px; }
+#si-form > .si-show { align-self: flex-start; margin-top: -10px; }
+@media (max-width: 760px) {
+  .si-side { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: center; justify-items: start; padding: 60px 16px 12px; }
+  .si-sigil { --size: 84px; grid-column: 1; grid-row: 1 / span 2; }
+  .si-side .kicker { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+  .si-side .name { grid-column: 2; grid-row: 2; margin: 0; font-size: 32px; align-self: start; }
+  .si-side .tag { display: none; }
+  .si-form { padding: 16px 16px 32px; justify-content: flex-start; }
+  .si-title { font-size: 28px; }
+  #si-form { margin-top: 14px; gap: 12px; }
+}
+/* end phone sign-in */

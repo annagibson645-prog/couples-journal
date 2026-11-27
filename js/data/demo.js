@@ -172,6 +172,21 @@ export function createDemoAdapter(given) {
       return typeof v === 'string' ? v : '';
     },
 
+    // Changes the words only; the day and time stay as first written.
+    async updateEntry(id, text) {
+      if (typeof text !== 'string' || !text.trim()) throw new Error('Write something first.');
+      const m = mine();
+      if (!m.entries.some((e) => e.id === id)) throw new Error('That entry is no longer there.');
+      commit({ ...m, entries: m.entries.map((e) => (e.id === id ? { ...e, text } : e)) });
+    },
+
+    async deleteMood(day) {
+      const m = mine();
+      const moods = { ...m.moods };
+      delete moods[day];
+      commit({ ...m, moods });
+    },
+
     async deleteEntry(id) {
       const m = mine();
       commit({ ...m, entries: m.entries.filter((e) => e.id !== id) });
@@ -192,6 +207,17 @@ export function createDemoAdapter(given) {
       noteListeners.add(cb);
       cb(readNotes());
       return () => { noteListeners.delete(cb); };
+    },
+
+    async updateNote(id, text) {
+      const s = requireSession();
+      if (typeof text !== 'string' || !text.trim()) throw new Error('Write something first.');
+      const all = read('notes') || [];
+      const target = all.find((n) => n.id === id);
+      if (!target) throw new Error('That note is no longer there.');
+      if (target.authorDoor !== s.door) throw new Error('You can only change your own notes.');
+      write('notes', all.map((n) => (n.id === id ? { ...n, text, edited: true } : n)));
+      emitNotes();
     },
 
     async deleteNote(id) {

@@ -5,3 +5,6 @@ firebase-debug.log
 desktop.ini
 Thumbs.db
 .DS_Store
+firebase.local.json
+dist/
+.claude/

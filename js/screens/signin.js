@@ -1,18 +1,30 @@
 // Sign-in screen. The sigil is cloned from the front-page column so the markup
 // and CSS live in one place. All text is set with textContent.
+import { PRIVACY_STATEMENT, SHARED_DEVICE_NOTE } from '../config.js';
+
 const LABEL = { hers: 'Hers', his: 'His' };
+const RESET_SENT = 'If that email belongs to this journal, a reset link is on its way. Check spam too.';
 
 // deps: { data, demo: boolean, showScreen, onSignedIn(door, returnTo), onBack() }
-export function createSignIn({ data, demo, showScreen, onSignedIn, onBack }) {
-  const $ = (id) => document.getElementById(id);
+export function createSignIn({ data, demo, showScreen, onSignedIn, onBack, document: doc = globalThis.document }) {
+  const $ = (id) => doc.getElementById(id);
   let who = 'hers';
   let returnTo = null;
 
   function setSigil(w) {
-    const src = document.querySelector(`.col-${w} .sigil`);
+    const src = doc.querySelector(`.col-${w} .sigil`);
     const host = $('si-sigil');
     host.replaceChildren();
     if (src) host.appendChild(src.cloneNode(true));
+  }
+
+  // Show password: off every time the screen is drawn.
+  function reveal(on) {
+    $('si-password').type = on ? 'text' : 'password';
+    const b = $('si-show');
+    if (!b) return;
+    b.textContent = on ? 'Hide password' : 'Show password';
+    b.setAttribute('aria-pressed', String(on));
   }
 
   function setError(msg) {
@@ -35,6 +47,10 @@ export function createSignIn({ data, demo, showScreen, onSignedIn, onBack }) {
       input.value = '';
     }
     $('si-forgot-note').hidden = true;
+    reveal(false);
+    if ($('si-show')) $('si-show').hidden = demo;
+    $('si-privacy').textContent = demo ? '' : `${PRIVACY_STATEMENT} ${SHARED_DEVICE_NOTE}`;
+    $('si-privacy').hidden = demo;
     $('si-switch').hidden = !(returnTo === 'notes' && who === 'hers');
     setError('');
     showScreen('signin', who);
@@ -50,21 +66,34 @@ export function createSignIn({ data, demo, showScreen, onSignedIn, onBack }) {
     btn.disabled = true;
     try {
       await data.signIn(who, credentials);
+      $('si-password').value = '';
+      reveal(false);
       onSignedIn(who, returnTo);
     } catch (err) {
-      setError(demo ? 'Could not open the sample journal.' : 'That email and password did not work. Please try again.');
+      // The live adapter only throws plain sentences meant for people.
+      setError(demo ? 'Could not open the sample journal.' : (err && err.message) || 'That email and password did not work. Please try again.');
     } finally {
       btn.disabled = false;
     }
   });
 
-  $('si-forgot').addEventListener('click', (e) => {
+  $('si-show')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    reveal($('si-password').type !== 'text');
+  });
+
+  $('si-forgot').addEventListener('click', async (e) => {
     e.preventDefault();
     const note = $('si-forgot-note');
-    note.textContent = demo
-      ? 'Nothing to reset in sample mode.'
-      : 'Password reset arrives with the live journal.';
-    note.hidden = false;
+    const say = (text) => { note.textContent = text; note.hidden = false; };
+    if (demo) { say('Nothing to reset in sample mode.'); return; }
+    say('Sending…');
+    try {
+      await data.sendPasswordReset($('si-email').value);
+      say(RESET_SENT);
+    } catch (err) {
+      say((err && err.message) || 'Something went wrong. Please try again.');
+    }
   });
 
   $('si-switch').addEventListener('click', (e) => {

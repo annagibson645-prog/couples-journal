@@ -13,20 +13,31 @@ function setup(current, members, demo = false) {
   return { host, rail, clicks, data, nav };
 }
 
-test('the rail has real buttons for the four sections, with the current one marked', () => {
+test('the live rail: sections then sign out in the menu, with the current one marked', () => {
   const { nav } = setup('lookback');
   const buttons = nav().children;
-  assert.deepEqual(buttons.map((b) => b.tag), ['button', 'button', 'button', 'button']);
   assert.deepEqual(buttons.map((b) => b.textContent), SECTIONS.map((s) => s.label));
-  assert.deepEqual(buttons.map((b) => b.type), ['button', 'button', 'button', 'button']);
-  assert.deepEqual(buttons.map((b) => b.getAttribute('aria-current')), [null, 'page', null, null]);
+  assert.deepEqual(buttons.map((b) => b.tag), Array(5).fill('button'));
+  assert.deepEqual(buttons.map((b) => b.type), Array(5).fill('button'));
+  assert.deepEqual(buttons.map((b) => b.getAttribute('aria-current')), [null, 'page', null, null, null]);
+});
+
+test('the back arrow comes first on the rail, above the sigil and the menu, and goes to the doors', () => {
+  const { host, clicks } = setup('today');
+  const buttons = host.find((c) => c.tag === 'button');
+  assert.equal(buttons[0].className, 'rail-back');
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Back to the three doors');
+  const inner = host.children[0];
+  assert.ok(inner.children.indexOf(buttons[0]) < inner.children.findIndex((c) => c.className === 'rail-sigil'));
+  buttons[0].click();
+  assert.deepEqual(clicks, ['front']);
 });
 
 test('other sections navigate (sign out too); the current one does nothing', () => {
   const { nav, clicks } = setup('today');
-  const [today, lookback, save, signout] = nav().children;
-  today.click(); lookback.click(); save.click(); signout.click();
-  assert.deepEqual(clicks, ['lookback', 'save', 'signout']);
+  const [today, lookback, notes, save, signout] = nav().children;
+  today.click(); lookback.click(); notes.click(); save.click(); signout.click();
+  assert.deepEqual(clicks, ['lookback', 'notes', 'save', 'signout']);
 });
 
 test('show() puts in the plain label, then the real name; clear() wipes it', async () => {
@@ -46,12 +57,12 @@ test('a failed name lookup leaves the plain label', async () => {
   assert.equal(host.find((c) => c.className.includes('rail-name'))[0].textContent, 'Hers');
 });
 
-test('the Notes rail has no section buttons: a back link to the front page, then sign out', () => {
+test('the Notes rail: the back arrow, then sign out only', () => {
   const { host, clicks } = setup('notes');
   const buttons = host.find((c) => c.tag === 'button');
-  assert.deepEqual(buttons.map((b) => b.textContent), ['Back to the three doors', 'Sign out']);
-  buttons[0].click(); buttons[1].click();
-  assert.deepEqual(clicks, ['front', 'signout']);
+  assert.deepEqual(buttons.map((b) => b.textContent), ['← Back', 'My journal', 'Sign out']);
+  buttons[0].click(); buttons[1].click(); buttons[2].click();
+  assert.deepEqual(clicks, ['front', 'today', 'signout']);
 });
 
 test('the Notes rail shows Shared · Both, the name Notes and its line, whoever is signed in', async () => {
@@ -65,18 +76,17 @@ test('the Notes rail shows Shared · Both, the name Notes and its line, whoever 
   assert.equal(text('rail-name'), '');
 });
 
-test('sample mode: the last section button is "Back to the three doors" (no Sign out) and still routes through signout', () => {
-  const { nav, clicks } = setup('today', null, true);
-  const buttons = nav().children;
-  assert.deepEqual(buttons.map((b) => b.textContent), ['Today', 'Look back', 'Save your journal', 'Back to the three doors']);
-  buttons[3].click();
+test('sample mode: no Sign out; the back arrow still routes through signout on journal screens', () => {
+  const { host, nav, clicks } = setup('today', null, true);
+  assert.deepEqual(nav().children.map((b) => b.textContent), ['Today', 'Look back', 'Notes', 'Save your journal']);
+  host.find((c) => c.className === 'rail-back')[0].click();
   assert.deepEqual(clicks, ['signout']);
 });
 
-test('sample mode: the Notes rail has one back link and no Sign out', () => {
+test('sample mode: the Notes rail has only the back arrow', () => {
   const { host, clicks } = setup('notes', null, true);
   const buttons = host.find((c) => c.tag === 'button');
-  assert.deepEqual(buttons.map((b) => b.textContent), ['Back to the three doors']);
+  assert.deepEqual(buttons.map((b) => b.textContent), ['← Back', 'My journal']);
   buttons[0].click();
   assert.deepEqual(clicks, ['front']);
 });

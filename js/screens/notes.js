@@ -1,7 +1,7 @@
 // Notes screen: little letters between the two of them, drawn as a thread of light: a
 // glowing line down the feed, a pill for each day, a dot for each note, and the composer
 // pinned below. Oldest at the top and newest at the bottom, like a conversation. The signed-in
-// person's own notes sit on the right (with Delete); the other person's on the left.
+// person's own notes sit on the right (with Edit and Delete); the other person's on the left.
 // Every piece of user text goes in with textContent.
 import { NOTE_MAX, formatNoteTime, countLabel, checkNote, isOwn, authorOf, oldestFirst, dayLabel, dayKey } from '../lib/notes.js';
 import { sourceLabel } from '../lib/send.js';
@@ -29,6 +29,7 @@ export function createNotes({ data, showScreen, rail = { show() {} }, document: 
   let list = [];            // notes, oldest first
   let known = null;         // ids already drawn; null until the first delivery
   let confirming = null;    // id of the note showing "Delete this note?"
+  let editing = null;       // { id, text } while one of my notes is being edited
   let buttons = new Map();  // `${id}:${kind}` -> the button, to place focus after a redraw
   let dictation = { finish: () => Promise.resolve(), clear() {} }; // replaced below when the page has the Dictate button
 
@@ -74,6 +75,7 @@ export function createNotes({ data, showScreen, rail = { show() {} }, document: 
     ul.replaceChildren();
     buttons = new Map();
     if (confirming && !list.some((n) => n.id === confirming)) confirming = null;
+    if (editing && !list.some((n) => n.id === editing.id)) editing = null;
     $('nt-empty').hidden = list.length > 0;
     const nowMs = now().getTime();
     let lastDay = null;
@@ -96,25 +98,70 @@ export function createNotes({ data, showScreen, rail = { show() {} }, document: 
       meta.append(el('span', 'nt-who', by ? names[by] : ''), el('span', 'nt-when', when));
       // Words copied in from a journal entry carry a small label naming whose journal (the author's, not the viewer's).
       if (n.source === 'entry' && by) meta.appendChild(el('span', 'nt-from', sourceLabel(by)));
-      if (own) {
+      if (n.edited) meta.appendChild(el('span', 'nt-edited', 'edited'));
+      const open = own && editing && editing.id === n.id;
+      if (own && !open) {
         if (confirming === n.id) {
           meta.appendChild(el('span', 'nt-confirm-q', 'Delete this note?'));
           const yes = action(n.id, 'yes', 'Yes, delete', 'td-link td-danger', () => removeNote(n.id, yes));
           const keep = action(n.id, 'keep', 'Keep it', 'td-link', () => { confirming = null; render(`${n.id}:delete`); });
           meta.append(yes, keep);
         } else {
+          const edit = action(n.id, 'edit', 'Edit', 'td-link', () => { confirming = null; editing = { id: n.id, text: n.text }; render(`${n.id}:box`); });
+          edit.setAttribute('aria-label', `Edit your note from ${when}`);
+          meta.appendChild(edit);
           const del = action(n.id, 'delete', 'Delete', 'td-link', () => { confirming = n.id; render(`${n.id}:yes`); });
           del.setAttribute('aria-label', `Delete your note from ${when}`);
           meta.appendChild(del);
         }
       }
-      card.append(meta, el('p', 'nt-text', n.text));
+      card.append(meta);
+      if (open) card.append(...editor(n.id));
+      else card.append(el('p', 'nt-text', n.text));
       li.append(dot, card);
       ul.appendChild(li);
     }
     if (typeof top === 'number') feed.scrollTop = top;
     const target = focusKey && buttons.get(focusKey);
     if (target) target.focus();
+  }
+
+  // The open edit box. What is typed lives in `editing`, so a note arriving meanwhile cannot lose it.
+  function editor(id) {
+    const box = el('textarea', 'td-field nt-edit');
+    box.setAttribute('aria-label', 'Edit your note');
+    box.setAttribute('maxlength', String(NOTE_MAX));
+    box.value = editing.text;
+    box.dataset.noteId = id;
+    box.dataset.kind = 'box';
+    box.addEventListener('input', () => { editing.text = box.value; setError(''); });
+    buttons.set(`${id}:box`, box);
+    const row = el('div', 'nt-edit-actions');
+    const save = action(id, 'save', 'Save changes', 'td-send', () => saveEdit(id, save));
+    const cancel = action(id, 'cancel', 'Cancel', 'td-link', () => { editing = null; setError(''); render(`${id}:edit`); });
+    row.append(save, cancel);
+    return [box, row];
+  }
+
+  async function saveEdit(id, btn) {
+    const tk = token;
+    const raw = editing.text;
+    setError('');
+    announce('');
+    const check = checkNote(raw);
+    if (!check.ok) { setError(check.reason === 'long' ? TOO_LONG : EMPTY_TEXT); return; }
+    btn.disabled = true;
+    try {
+      await data.updateNote(id, raw.trim());
+      if (tk !== token) return;
+      editing = null;
+      announce('Note changed');
+      render(`${id}:edit`);
+    } catch (err) {
+      if (tk !== token) return;
+      btn.disabled = false;
+      setError(messageOf(err, 'Could not change that note.'));
+    }
   }
 
   function action(id, kind, label, cls, onClick) {
@@ -220,6 +267,7 @@ export function createNotes({ data, showScreen, rail = { show() {} }, document: 
     list = [];
     known = null;
     confirming = null;
+    editing = null;
     buttons = new Map();
     names = { hers: LABEL.hers, his: LABEL.his };
     $('nt-list').replaceChildren();

@@ -88,3 +88,7 @@
   .nt-send { flex: 1 1 auto; min-width: 0; padding: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .nt-dot { animation: none; opacity: 1; } }
+.nt-meta .td-link + .td-link { margin-left: 0; }
+.nt-edited { font-size: 13px; opacity: .8; }
+.nt-edit { min-height: 96px; resize: vertical; }
+.nt-edit-actions { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }

@@ -143,10 +143,24 @@ button { -webkit-appearance: none; appearance: none; }
   .ro, .rt, .rd, .rp, .shoot { animation: none; }
   .col, .col .rule { transition: none; }
 }
+
+/* Phones: each door is one short row (emblem beside the words), so all three fit one screen. */
+@media (max-width: 760px) {
+  .stage .col { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 16px; align-content: center; justify-items: start; padding: 22px 20px; --size: 104px; }
+  .stage .col .sigil { grid-column: 1; grid-row: 1 / span 3; justify-self: center; }
+  .stage .col .kicker { grid-column: 2; grid-row: 1; margin: 0; text-align: left; }
+  .stage .col .name { grid-column: 2; grid-row: 2; margin: 4px 0 0; font-size: 32px; text-align: left; }
+  .stage .col .tag { grid-column: 2; grid-row: 3; margin: 4px 0 0; text-align: left; }
+  .stage .col .rule { display: none; }
+}
 /* --- css/signin.css --- */
 /* Sign-in and gate screens. The sigil itself is cloned from the front page and
    styled by sigil.css; this file only lays out the two panels. */
-.signin { flex-direction: row; }
+.signin { position: relative; flex-direction: row; }
+.si-back { position: absolute; z-index: 2; top: 8px; left: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer; color: var(--fg);
+  font: italic 400 18px 'Newsreader', Georgia, 'Times New Roman', serif; }
+.si-back:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
 .si-side { position: relative; flex: 0 0 41%; display: flex; flex-direction: column; align-items: center;
   justify-content: center; padding: 40px 28px; border-right: 1px solid var(--line); overflow: hidden; }
 .si-sigil { --size: 300px; position: relative; display: flex; justify-content: center; }
@@ -174,7 +188,6 @@ button { -webkit-appearance: none; appearance: none; }
 #si-name:focus { outline: none; }
 @media (hover: hover) { .si-link:hover { color: var(--acc); } }
 .si-form > .si-link { align-self: flex-start; margin-top: 18px; }
-.si-form > .si-back { margin-top: 30px; }
 
 .gate { align-items: center; justify-content: center; padding: 40px 20px; }
 .gate-box { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -182,13 +195,26 @@ button { -webkit-appearance: none; appearance: none; }
 
 @media (max-width: 760px) {
   .signin { flex-direction: column; }
-  .si-side { flex: none; padding: 32px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .si-side { flex: none; padding: 60px 20px 32px; border-right: 0; border-bottom: 1px solid var(--line); }
   .si-sigil { --size: min(220px, 60vw); }
   .si-side .name { font-size: 40px; }
   .si-form { padding: 28px 20px 40px; }
   .si-title { font-size: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .si-go { transition: none; } }
+.si-form > .si-privacy { margin-top: 24px; max-width: 52ch; font-size: 15px; }
+#si-form > .si-show { align-self: flex-start; margin-top: -10px; }
+@media (max-width: 760px) {
+  .si-side { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: center; justify-items: start; padding: 60px 16px 12px; }
+  .si-sigil { --size: 84px; grid-column: 1; grid-row: 1 / span 2; }
+  .si-side .kicker { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+  .si-side .name { grid-column: 2; grid-row: 2; margin: 0; font-size: 32px; align-self: start; }
+  .si-side .tag { display: none; }
+  .si-form { padding: 16px 16px 32px; justify-content: flex-start; }
+  .si-title { font-size: 28px; }
+  #si-form { margin-top: 14px; gap: 12px; }
+}
+/* end phone sign-in */
 /* --- css/journal.css --- */
 /* Journal screens (Today, Look back, later Save and Notes). The shared left rail is .rail. The rail sigil is cloned
    from the front page and drawn by sigil.css; colours come from theme.css. */
@@ -196,6 +222,11 @@ button { -webkit-appearance: none; appearance: none; }
 .rail { position: relative; flex: 0 0 340px; border-right: 1px solid var(--line); overflow: hidden; }
 .rail-in { position: -webkit-sticky; position: sticky; top: 56px; display: flex; flex-direction: column; align-items: center;
   padding: 56px 24px 40px; }
+.rail-back { position: absolute; z-index: 1; top: 8px; left: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  margin: 0; border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer; color: var(--fg);
+  font: italic 400 18px 'Newsreader', Georgia, 'Times New Roman', serif; }
+.rail-back:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+@media (hover: hover) { .rail-back:hover { color: var(--acc); } }
 .rail-sigil { --size: 230px; position: relative; display: flex; justify-content: center; }
 .rail .kicker { margin-top: 26px; }
 .rail-name { font-size: 44px; }
@@ -325,12 +356,13 @@ html.sd-lock { overflow: hidden; }
   .jscreen { flex-direction: column; }
   .rail { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
   /* Phone: a slim strip, not a tall column: a small sigil beside the label and name, the links in one wrapping row below. */
-  .rail-in { position: relative; top: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto;
+  .rail-in { position: relative; top: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto auto;
     column-gap: 14px; align-items: center; justify-items: start; padding: 8px 16px 4px; }
-  .rail-sigil { --size: 64px; grid-column: 1; grid-row: 1 / span 2; justify-self: center; }
-  .rail .kicker { grid-column: 2; grid-row: 1; margin: 0; text-align: left; align-self: end; }
-  .rail-name { grid-column: 2; grid-row: 2; font-size: 30px; margin: 0; text-align: left; align-self: start; }
-  .rail-nav { grid-column: 1 / -1; grid-row: 3; margin-top: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; justify-self: stretch; font-size: 17px; }
+  .rail-back { position: relative; top: 0; left: 0; grid-column: 1 / -1; grid-row: 1; margin-bottom: 6px; }
+  .rail-sigil { --size: 64px; grid-column: 1; grid-row: 2 / span 2; justify-self: center; }
+  .rail .kicker { grid-column: 2; grid-row: 2; margin: 0; text-align: left; align-self: end; }
+  .rail-name { grid-column: 2; grid-row: 3; font-size: 30px; margin: 0; text-align: left; align-self: start; }
+  .rail-nav { grid-column: 1 / -1; grid-row: 4; margin-top: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; justify-self: stretch; font-size: 17px; }
   .rail-nav button { padding: 0 10px; }
   .td-main { padding: 16px 16px 32px; max-width: none; }
   .td-date { font-size: 34px; }
@@ -356,6 +388,19 @@ html.sd-lock { overflow: hidden; }
 }
 @keyframes sd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rail-nav button { transition: none; } .sd-dialog { animation: none; } .dc-btn[aria-pressed="true"] .dc-dot { animation: none; opacity: 1; transform: none; } }
+.td-edit { margin-top: 10px; }
+#td-mood-clear { align-self: flex-start; }
+/* Phones: less space above the writing box, so Save entry is in view. */
+@media (max-width: 760px) {
+  .td-main { padding-top: 10px; }
+  .td-date { font-size: 28px; }
+  .td-q { margin-top: 10px; }
+  .td-moons { gap: 4px; max-width: 320px; }
+  .td-word { margin-top: 6px; font-size: 20px; }
+  .td-field { margin-top: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .td-area { min-height: 112px; }
+  .td-actions { margin-top: 10px; }
+}
 /* --- css/chart.css --- */
 /* Look back: the 30-day line chart, the month calendar and the chosen day.
    Colours come from theme.css (--acc follows Hers / His). */
@@ -552,3 +597,7 @@ html.sd-lock { overflow: hidden; }
   .nt-send { flex: 1 1 auto; min-width: 0; padding: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .nt-dot { animation: none; opacity: 1; } }
+.nt-meta .td-link + .td-link { margin-left: 0; }
+.nt-edited { font-size: 13px; opacity: .8; }
+.nt-edit { min-height: 96px; resize: vertical; }
+.nt-edit-actions { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }

@@ -4,6 +4,11 @@
 .rail { position: relative; flex: 0 0 340px; border-right: 1px solid var(--line); overflow: hidden; }
 .rail-in { position: -webkit-sticky; position: sticky; top: 56px; display: flex; flex-direction: column; align-items: center;
   padding: 56px 24px 40px; }
+.rail-back { position: absolute; z-index: 1; top: 8px; left: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  margin: 0; border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer; color: var(--fg);
+  font: italic 400 18px 'Newsreader', Georgia, 'Times New Roman', serif; }
+.rail-back:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+@media (hover: hover) { .rail-back:hover { color: var(--acc); } }
 .rail-sigil { --size: 230px; position: relative; display: flex; justify-content: center; }
 .rail .kicker { margin-top: 26px; }
 .rail-name { font-size: 44px; }
@@ -133,12 +138,13 @@ html.sd-lock { overflow: hidden; }
   .jscreen { flex-direction: column; }
   .rail { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
   /* Phone: a slim strip, not a tall column: a small sigil beside the label and name, the links in one wrapping row below. */
-  .rail-in { position: relative; top: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto;
+  .rail-in { position: relative; top: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto auto auto;
     column-gap: 14px; align-items: center; justify-items: start; padding: 8px 16px 4px; }
-  .rail-sigil { --size: 64px; grid-column: 1; grid-row: 1 / span 2; justify-self: center; }
-  .rail .kicker { grid-column: 2; grid-row: 1; margin: 0; text-align: left; align-self: end; }
-  .rail-name { grid-column: 2; grid-row: 2; font-size: 30px; margin: 0; text-align: left; align-self: start; }
-  .rail-nav { grid-column: 1 / -1; grid-row: 3; margin-top: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; justify-self: stretch; font-size: 17px; }
+  .rail-back { position: relative; top: 0; left: 0; grid-column: 1 / -1; grid-row: 1; margin-bottom: 6px; }
+  .rail-sigil { --size: 64px; grid-column: 1; grid-row: 2 / span 2; justify-self: center; }
+  .rail .kicker { grid-column: 2; grid-row: 2; margin: 0; text-align: left; align-self: end; }
+  .rail-name { grid-column: 2; grid-row: 3; font-size: 30px; margin: 0; text-align: left; align-self: start; }
+  .rail-nav { grid-column: 1 / -1; grid-row: 4; margin-top: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; justify-self: stretch; font-size: 17px; }
   .rail-nav button { padding: 0 10px; }
   .td-main { padding: 16px 16px 32px; max-width: none; }
   .td-date { font-size: 34px; }
@@ -164,3 +170,16 @@ html.sd-lock { overflow: hidden; }
 }
 @keyframes sd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rail-nav button { transition: none; } .sd-dialog { animation: none; } .dc-btn[aria-pressed="true"] .dc-dot { animation: none; opacity: 1; transform: none; } }
+.td-edit { margin-top: 10px; }
+#td-mood-clear { align-self: flex-start; }
+/* Phones: less space above the writing box, so Save entry is in view. */
+@media (max-width: 760px) {
+  .td-main { padding-top: 10px; }
+  .td-date { font-size: 28px; }
+  .td-q { margin-top: 10px; }
+  .td-moons { gap: 4px; max-width: 320px; }
+  .td-word { margin-top: 6px; font-size: 20px; }
+  .td-field { margin-top: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .td-area { min-height: 112px; }
+  .td-actions { margin-top: 10px; }
+}

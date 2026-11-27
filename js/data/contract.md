@@ -17,10 +17,13 @@ getMoods(): Promise<Record<string,{score:number,note?:string}>>
 addEntry(text: string, now?: Date): Promise<string>
 listEntries(): Promise<Array<{id,day,text,createdAt}>>      // newest first
 deleteEntry(id: string): Promise<void>
+updateEntry(id: string, text: string): Promise<void>         // new words only (day and createdAt stay); rejects blank text and an unknown id
+deleteMood(day: string): Promise<void>                       // removes that day's mood and its note
 saveDraft(text: string): Promise<void>                       // the unsent writing box; '' removes it
 getDraft(): Promise<string>                                   // '' when there is none
 addNote(text: string, opts?: { source?: 'entry' }): Promise<string>  // `source: 'entry'` marks a note sent from a journal entry: the adapter MUST store it on the note and return it from listenNotes; any other value is ignored. The note's author (`authorDoor`) is fixed when `addNote` is called, not when the write resolves. Also: stored as given by the adapter; the screen trims it at the ends (the demo adapter does not)
 listenNotes(cb: (notes: Array<{id,authorDoor,text,createdAt,source?:'entry'}>) => void, onError?: (err: Error) => void): () => void   // `onError` gets a friendly Error on permission-denied or a network failure; the demo never calls it
+updateNote(id: string, text: string): Promise<void>         // own notes only; new words, nothing else changes; listenNotes then returns `edited: true`
 deleteNote(id: string): Promise<void>                      // rejects for a note the signed-in person did not write
 ```
 

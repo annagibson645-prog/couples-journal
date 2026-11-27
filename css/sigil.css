@@ -47,3 +47,13 @@
   .ro, .rt, .rd, .rp, .shoot { animation: none; }
   .col, .col .rule { transition: none; }
 }
+
+/* Phones: each door is one short row (emblem beside the words), so all three fit one screen. */
+@media (max-width: 760px) {
+  .stage .col { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 16px; align-content: center; justify-items: start; padding: 22px 20px; --size: 104px; }
+  .stage .col .sigil { grid-column: 1; grid-row: 1 / span 3; justify-self: center; }
+  .stage .col .kicker { grid-column: 2; grid-row: 1; margin: 0; text-align: left; }
+  .stage .col .name { grid-column: 2; grid-row: 2; margin: 4px 0 0; font-size: 32px; text-align: left; }
+  .stage .col .tag { grid-column: 2; grid-row: 3; margin: 4px 0 0; text-align: left; }
+  .stage .col .rule { display: none; }
+}

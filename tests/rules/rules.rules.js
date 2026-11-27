@@ -139,10 +139,18 @@ describe('shared notes', () => {
     await assertSucceeds(as(HIS).doc('notes/hisNote').delete());
   });
 
-  test('a note can never be edited, by its author or anyone else', async () => {
-    await assertFails(as(HER).doc('notes/herNote').update({ text: 'changed' }));
-    await assertFails(as(HER).doc('notes/herNote').set(note(HER, 'hers', { text: 'changed' })));
-    await assertFails(as(HIS).doc('notes/herNote').update({ text: 'changed' }));
+  test('only the author can change a note, and only its words', async () => {
+    const ref = as(HER).doc('notes/herNote');
+    await assertSucceeds(ref.update({ text: 'changed', editedAt: Date.now() }));
+    await assertFails(as(HIS).doc('notes/herNote').update({ text: 'his words', editedAt: Date.now() }));
+    await assertFails(ref.update({ text: 'no stamp' }));
+    await assertFails(ref.update({ text: '', editedAt: Date.now() }));
+    await assertFails(ref.update({ text: 'x'.repeat(2001), editedAt: Date.now() }));
+    await assertFails(ref.update({ text: 'y', editedAt: Date.now() + 3600000 }));
+    await assertFails(ref.update({ text: 'y', editedAt: Date.now(), authorDoor: 'his' }));
+    await assertFails(ref.update({ text: 'y', editedAt: Date.now(), authorUid: HIS }));
+    await assertFails(ref.update({ text: 'y', editedAt: Date.now(), createdAt: 1 }));
+    await assertFails(ref.update({ text: 'y', editedAt: Date.now(), admin: true }));
   });
 
   test('note text must be 1 to 2000 characters, a string; source may only be entry; no extra fields', async () => {

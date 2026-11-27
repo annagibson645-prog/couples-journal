@@ -76,12 +76,12 @@ test('Delete asks first; only the confirm calls deleteEntry; Keep it does not', 
   const { $, calls, today } = setup({ entries: [entry('a', 'one')] });
   await today.show('hers');
   const acts = () => $('td-list').children[0].byClass('td-entry-actions')[0];
-  acts().children[0].click();
+  acts().children[1].click();
   assert.equal(calls.deleteEntry.length, 0);
   assert.match($('td-list').children[0].textContent, /Delete this entry\?/);
   acts().children[2].click(); // Keep it
   assert.equal(calls.deleteEntry.length, 0);
-  acts().children[0].click();
+  acts().children[1].click();
   acts().children[1].click(); // Yes, delete
   await tick();
   assert.deepEqual(calls.deleteEntry, ['a']);
@@ -116,15 +116,15 @@ test('focus moves sensibly through the delete flow', async () => {
   const { $, doc, today } = setup({ entries: [entry('a', 'one'), entry('b', 'two')] });
   await today.show('hers');
   const actions = (i) => $('td-list').children[i].byClass('td-entry-actions')[0];
-  actions(0).children[0].click();
+  actions(0).children[1].click();
   assert.equal(doc.activeElement, actions(0).children[1]);       // Yes, delete
   actions(0).children[2].click();                                // Keep it
-  assert.equal(doc.activeElement, actions(0).children[0]);       // back on Delete
-  actions(0).children[0].click();
+  assert.equal(doc.activeElement, actions(0).children[1]);       // back on Delete
+  actions(0).children[1].click();
   actions(0).children[1].click(); await tick();                  // confirm delete of the first
   assert.equal($('td-list').children.length, 1);
-  assert.equal(doc.activeElement, actions(0).children[0]);       // next entry's Delete
-  actions(0).children[0].click();
+  assert.equal(doc.activeElement, actions(0).children[1]);       // next entry's Delete
+  actions(0).children[1].click();
   actions(0).children[1].click(); await tick();                  // delete the last one
   assert.equal(doc.activeElement, $('td-entries-title'));
 });
