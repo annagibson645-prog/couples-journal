@@ -645,3 +645,46 @@ html.sd-lock { overflow: hidden; }
 .cr-save { margin: 14px 0 0; min-height: 1.4em; }
 @media (max-width: 900px) { .cr-panel { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .cr-main { max-width: none; } .cr-card, .cr-log { padding: 14px; } }
+/* --- css/phone.css --- */
+/* Phones. Loaded last, so these win over the per-screen styles above. */
+@media (max-width: 760px) {
+  /* Front page: three equal sections that still fit a short screen. */
+  .stage .col { min-height: 164px; padding: 6px 16px; --size: min(84px, 11vh); }
+  .stage .col .kicker { margin: 6px 0 0; }
+  .stage .col .name, .stage .col-notes .name { font-size: 28px; }
+  .stage .col .tag { max-width: 36ch; font-size: 14px; line-height: 1.35; }
+
+  /* Journal header: back, emblem and name on one row; the menu as an even grid of buttons. */
+  .rail-in { grid-template-columns: auto 48px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 10px; padding: 8px 12px 10px; }
+  .rail-back { grid-column: 1; grid-row: 1 / span 2; margin: 0; align-self: center; font-size: 16px; }
+  .rail-sigil { --size: 48px; grid-column: 2; grid-row: 1 / span 2; }
+  .rail .kicker { grid-column: 3; grid-row: 1; margin: 0; letter-spacing: .22em; }
+  .rail-name { grid-column: 3; grid-row: 2; font-size: 24px; }
+  .rail-nav { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .rail-nav button { justify-content: center; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; line-height: 1.2; text-align: center; }
+  .rail-nav button[aria-current="page"] { border-color: var(--acc); }
+
+  /* Notes: the thread takes what is left, so Leave note stays on screen. */
+  .nt-main { padding-top: 8px; }
+  .nt-feed { min-height: 140px; max-height: 50vh; max-height: calc(100vh - 430px); max-height: calc(100dvh - 430px); }
+
+  /* Course: no boxes inside boxes, and room between the lines. */
+  .cr-main .cr-lab { line-height: 1.55; }
+  .cr-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+  .cr-legend { gap: 8px 18px; margin-top: 18px; }
+  .cr-strip { gap: 8px; }
+  .cr-week { padding: 12px 4px; line-height: 1.35; }
+  .cr-card, .cr-log { padding: 0; border: 0; border-radius: 0; }
+  .cr-log { margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .cr-h2 { line-height: 1.25; }
+  .cr-focus { line-height: 1.6; }
+  .cr-h3 { margin: 28px 0 8px; }
+  .cr-body { padding: 14px 0 16px; }
+  .cr-title { font-size: 18px; line-height: 1.45; }
+  .cr-meta { gap: 6px 10px; margin-top: 8px; font-size: 16px; line-height: 1.55; }
+  .cr-meta > span:not(.cr-kind):not(.cr-tag) { flex-basis: 100%; }
+  .cr-chk { align-items: flex-start; padding-top: 15px; }
+  .cr-qs { line-height: 1.65; }
+  .cr-qs li { margin-bottom: 10px; }
+  .cr-btns { gap: 10px; }
+}
