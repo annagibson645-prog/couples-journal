@@ -124,6 +124,9 @@ export function createDemoAdapter(given) {
 
     currentSession() { return session; },
 
+    // Sample data never leaves the device, so there is nothing to wait for.
+    async whenSynced() { return true; },
+
     async getMembers() { return cloneData(MEMBERS); },
 
     async saveMood(day, score, note) {

@@ -123,6 +123,7 @@
   <link rel="modulepreload" href="js/data/sample-seed.js">
   <link rel="modulepreload" href="js/doors.js">
   <link rel="modulepreload" href="js/firebase-config.js">
+  <link rel="modulepreload" href="js/lib/backup.js">
   <link rel="modulepreload" href="js/lib/chart.js">
   <link rel="modulepreload" href="js/lib/clone.js">
   <link rel="modulepreload" href="js/lib/course.js">
@@ -139,6 +140,7 @@
   <link rel="modulepreload" href="js/lib/notes.js">
   <link rel="modulepreload" href="js/lib/send.js">
   <link rel="modulepreload" href="js/lib/sigil.js">
+  <link rel="modulepreload" href="js/lib/sync.js">
   <link rel="modulepreload" href="js/lib/today.js">
   <link rel="modulepreload" href="js/open-door.js">
   <link rel="modulepreload" href="js/router.js">
@@ -345,7 +347,7 @@
     <aside class="rail" data-rail="save"></aside>
     <section class="td-main sv-main">
       <h1 class="td-date" id="sv-title" tabindex="-1">Save your journal</h1>
-      <p class="sv-intro">Every entry you have written, with each day's mood and note beside it. Only your journal is included.</p>
+      <p class="sv-intro">Every entry you have written, with each day's mood and note beside it. The other person's private journal is never included.</p>
       <p class="sv-status" id="sv-status" role="status" aria-live="polite"></p>
       <p class="td-error" id="sv-error" role="alert" hidden></p>
       <ul class="sv-list">
@@ -364,6 +366,10 @@
         <li class="sv-row">
           <div class="sv-text"><h2 class="sv-name">Plain text</h2><p class="sv-desc" id="sv-txt-desc">A .txt file that opens anywhere.</p></div>
           <button class="sv-btn" id="sv-txt" type="button" aria-label="Save as plain text" aria-describedby="sv-txt-desc">Save</button>
+        </li>
+        <li class="sv-row">
+          <div class="sv-text"><h2 class="sv-name">Full backup</h2><p class="sv-desc" id="sv-all-desc">Everything: your entries, moods, unsent writing and course ticks, plus the shared Notes. Save one each month and keep it somewhere safe.</p></div>
+          <button class="sv-btn" id="sv-all" type="button" aria-label="Save a full backup" aria-describedby="sv-all-desc">Save</button>
         </li>
       </ul>
       <p class="sv-tip">Want it in Google Docs? Save the Word file, upload it to Google Drive, then open it with Docs.</p>

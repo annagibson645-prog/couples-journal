@@ -21,11 +21,12 @@ export function normalizeProgress(p) {
 const day = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
 const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-// The number (1-based) of the week we are in; the last week from the ritual date on.
+// The number (1-based) of the week we are in (0 before the start); the last week from the ritual date on.
 export function nowWeek(course, now) {
   const t = midnight(now);
   const last = course.weeks.length;
   if (t >= day(course.ritual)) return last;
+  if (t < day(course.start)) return 0;
   const w = Math.floor(Math.round((t - day(course.start)) / 86400000) / 7) + 1;
   return Math.min(Math.max(w, 1), last - 1);
 }

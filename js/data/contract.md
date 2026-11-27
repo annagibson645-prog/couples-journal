@@ -11,6 +11,7 @@ ready(): Promise<void>                                       // resolves once a 
 signIn(door: 'hers'|'his', credentials?: {email,password}): Promise<Session>   // firebase: `session.door` is the door config/members gives that login, NOT the door asked for (His's login on the Hers form gives door 'his'); a login not in config/members is refused
 signOut(opts?: { force?: boolean }): Promise<{ wiped: boolean, unsynced: boolean }>   // never rejects; see "Sign-out result" below
 currentSession(): Session|null
+whenSynced(ms?: number): Promise<boolean>                    // true once all writes reached the server (demo: always)
 getMembers(): Promise<{ names:{hers,his}, doors:{hers,his} }>
 saveMood(day: string, score: number, note?: string): Promise<void>
 getMoods(): Promise<Record<string,{score:number,note?:string}>>
@@ -72,7 +73,7 @@ deleteNote(id: string): Promise<void>                      // rejects for a note
   signed-out while this tab still holds a session (another tab signed out, the account was removed), the adapter
   clears its session and listeners and calls it once. The app will reload there when the live login is wired.
 - **Firebase sign-out** also ends Firebase Auth, empties the Firestore offline cache (`terminate()` then
-  `clearIndexedDbPersistence()`), removes the unsent draft from the person's cloud copy, and builds a fresh
+  `clearIndexedDbPersistence()`), keeps the unsent draft in the person's own cloud copy, and builds a fresh
   app and database for the next sign-in under the same fixed app name (`journal`). It never rejects. Unsynced
   offline writes are discarded only when the person confirms (`force`).
 - **Limits** (the rules enforce them too): entry text up to 200,000 characters, a note 1-2,000, a mood note up

@@ -296,7 +296,8 @@ for (const t of targets) {
       assert.equal(data.currentSession(), null);
       await assert.rejects(data.listEntries(), /Not signed in\./);
       await login('hers');
-      assert.equal(await data.getDraft(), '');
+      // The live journal keeps the unsent words in the person's own cloud copy; sample mode resets everything.
+      assert.equal(await data.getDraft(), t.name === 'firebase' ? 'private words' : '');
       const before = calls;
       await data.addNote('after sign-out');
       await tick();

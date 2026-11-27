@@ -239,10 +239,8 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
       for (const stop of [...stops]) stop();
       stops.clear();
       if (!oldDb) return { wiped: true, unsynced };
-      // Remove this person's unsent draft from their cloud copy while still signed in (best effort).
-      if (who) {
-        try { await settle(sdk.deleteDoc(sdk.doc(oldDb, 'users', who.uid, 'drafts', 'current')), Math.min(pendingMs, 1500)); } catch (e) { /* best effort */ }
-      }
+      // The unsent draft STAYS in this person's own cloud copy (only they can read it), so half-written
+      // words are there at the next sign-in. The copy on this device is cleared below.
       let wiped = true;
       try { await sdk.signOut(oldAuth); } catch (e) { wiped = false; }
       // Empty the offline cache: terminate first (the SDK refuses to clear a running database).
@@ -307,6 +305,12 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
     },
 
     currentSession() { return session; },
+
+    // True once every write made so far has reached the server; false if some are still waiting after `ms`.
+    async whenSynced(ms = 1500) {
+      if (!db || !session) return true;
+      try { return await finishedWithin(sdk.waitForPendingWrites(db), ms); } catch (e) { return false; }
+    },
 
     // Before sign-in the plain labels stand: the list of members is private to members.
     async getMembers() {

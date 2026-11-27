@@ -46,7 +46,7 @@ export function makeLookbackDom() {
 }
 
 // Ids the Save your journal screen needs.
-export const SAVE_IDS = ['sv-title', 'sv-status', 'sv-error', 'sv-pdf', 'sv-docx', 'sv-md', 'sv-txt', 'sv-json'];
+export const SAVE_IDS = ['sv-title', 'sv-status', 'sv-error', 'sv-pdf', 'sv-docx', 'sv-md', 'sv-txt', 'sv-json', 'sv-all'];
 
 export function makeSaveDom() {
   const doc = { activeElement: null, byId: {}, body: null };

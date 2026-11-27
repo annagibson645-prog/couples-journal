@@ -130,14 +130,14 @@ test('signOut still finishes when every cleanup step throws', async () => {
   assert.equal(broken.currentSession(), null);
 });
 
-test('signOut removes the unsent draft from the cloud copy too', async () => {
+test('signOut keeps the unsent draft in the person\'s own cloud copy', async () => {
   const { fake, data } = make();
   await data.ready();
   await data.signIn('hers', fake.credentials.hers);
   await data.saveDraft('half a thought');
   assert.ok(fake.read('users/herUid/drafts/current'));
   await data.signOut();
-  assert.equal(fake.read('users/herUid/drafts/current'), undefined);
+  assert.ok(fake.read('users/herUid/drafts/current'));
 });
 
 test('data is written under the signed-in person only, in the shape the rules expect', async () => {

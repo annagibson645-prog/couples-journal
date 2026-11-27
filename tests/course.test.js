@@ -36,7 +36,8 @@ const find = ($, id, key) => $(id).find((c) => c.dataset.key === key)[0];
 test('the committed repository holds no course content', () => assert.equal(COURSE, null));
 
 test('weeks, days left and totals', () => {
-  assert.equal(nowWeek(course, new Date(2026, 10, 1)), 1);
+  assert.equal(nowWeek(course, new Date(2026, 10, 1)), 0);
+  assert.equal(nowWeek(course, new Date(2026, 10, 9)), 1);
   assert.equal(nowWeek(course, new Date(2026, 10, 18)), 2);
   assert.equal(nowWeek(course, new Date(2026, 10, 23)), 3);
   assert.equal(daysLeft(course, new Date(2026, 10, 25)), 1);

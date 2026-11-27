@@ -32,6 +32,7 @@ export function createLazyAdapter(load) {
   return {
     async ready() { return (await ensure()).ready(); },
     currentSession() { return inner ? inner.currentSession() : null; },
+    async whenSynced(ms) { return inner ? inner.whenSynced(ms) : true; },
     listenNotes(cb, onError) {
       if (!inner) throw new Error(NOT_SIGNED_IN);
       return inner.listenNotes(cb, onError);

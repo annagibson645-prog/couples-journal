@@ -2,6 +2,7 @@
 // plain text, and a JSON backup under Advanced. Everything is built in the
 // browser from the data the adapter returns for the signed-in person only.
 import { buildExportModel } from '../lib/exportmodel.js';
+import { fullBackup } from '../lib/backup.js';
 import { toMarkdown, toText, toJson, toPrintHtml, toDocxBytes, exportTitle, exportFileName, exportBaseName } from '../lib/formats.js';
 
 const MIME = {
@@ -18,6 +19,7 @@ const FORMATS = {
   md: { id: 'sv-md', label: 'Markdown', instead: 'Plain text or Word', ready: 'Your Markdown file is ready.' },
   txt: { id: 'sv-txt', label: 'Plain text', instead: 'Markdown or Word', ready: 'Your plain text file is ready.' },
   json: { id: 'sv-json', label: 'The backup file', instead: 'a readable format such as Markdown', ready: 'Your backup file is ready.' },
+  all: { id: 'sv-all', label: 'The full backup', instead: 'it again when you are online', ready: 'Your full backup is ready.' },
 };
 
 // The file for one format, from the model. `date` is today.
@@ -112,6 +114,14 @@ export function createExport({ data, showScreen, rail = { show() {} }, document:
     const t = token;
     say('', '');
     try {
+      if (kind === 'all') {
+        const date = now();
+        const all = await fullBackup(data, who, date);
+        if (t !== token) return;
+        await saveFile({ name: exportFileName(who, 'json', date).replace('.json', '-full-backup.json'), type: MIME.json, data: JSON.stringify(all, null, 2) });
+        if (t === token) say(f.ready, '');
+        return;
+      }
       const [moods, entries] = await Promise.all([data.getMoods(), data.listEntries()]);
       if (t !== token) return; // signed out while preparing: save nothing
       const model = buildExportModel(moods, entries);
@@ -133,7 +143,7 @@ export function createExport({ data, showScreen, rail = { show() {} }, document:
   }
 
   for (const kind of Object.keys(FORMATS)) {
-    $(FORMATS[kind].id).addEventListener('click', () => run(kind));
+    $(FORMATS[kind].id)?.addEventListener('click', () => run(kind));
   }
 
   return {

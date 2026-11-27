@@ -3,6 +3,7 @@
 import { moonPath } from '../lib/sigil.js';
 import { emptyProgress, normalizeProgress, nowWeek, daysLeft, required, doneCount, totals, ESSAY_STATES } from '../lib/course.js';
 import { makeEl, messageOf } from './shared.js';
+import { watchSync } from '../lib/sync.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const OPEN_FAILED = 'Could not open your course progress.';
@@ -18,27 +19,62 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
   let token = 0;
   let timer = null;     // pending save
   let nodes = new Map(); // key -> control, to keep focus across a redraw
+  let pending = [];      // changes not yet written, as functions applied to a progress object
+  let writing = Promise.resolve();
 
   function say(text) { $('cr-save').textContent = text; }
 
+  // Re-reads the stored copy and applies only what changed here, so a screen left open on one
+  // device cannot undo ticks made on another.
   function write() {
     const t = token;
     say('Saving…');
-    let p;
-    try { p = Promise.resolve(data.saveCourse(normalizeProgress(progress))); } catch (e) { p = Promise.reject(e); }
-    return p.then(() => { if (t === token) say('Saved to your account'); }, () => { if (t === token) say(SAVE_FAILED); });
+    const run = writing.then(async () => {
+      if (t !== token || !pending.length) return;
+      const batch = pending.slice();
+      try {
+        const latest = normalizeProgress(await data.getCourse());
+        for (const change of batch) change(latest);
+        if (t !== token) return;
+        await data.saveCourse(latest);
+        if (t !== token) return;
+        pending = pending.slice(batch.length);
+        for (const change of pending) change(latest);
+        progress = latest;
+        draw();
+        say('Saved to your account');
+        watchSync(data, say, 'Saved to your account', () => t === token);
+      } catch (e) {
+        if (t === token) say(SAVE_FAILED);
+      }
+    });
+    writing = run;
+    return run;
   }
   function flush() {
-    if (timer === null) return Promise.resolve();
+    if (timer === null) return writing;
     clearTimeout(timer);
     timer = null;
     return write();
   }
-  function changed() {
+  function changed(change) {
+    change(progress);
+    pending.push(change);
     if (timer !== null) clearTimeout(timer);
     say('Saving…');
     timer = setTimeout(() => { timer = null; write(); }, debounceMs);
     draw();
+  }
+  // Coming back to the page: show what another device saved meanwhile.
+  async function refresh() {
+    if (!loaded || pending.length) return;
+    const t = token;
+    try {
+      const latest = normalizeProgress(await data.getCourse());
+      if (t !== token || pending.length) return;
+      progress = latest;
+      draw();
+    } catch (e) { /* what is on screen stands */ }
   }
 
   function moon(fraction) {
@@ -93,8 +129,8 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
     box.checked = done;
     box.setAttribute('aria-label', `Done: ${x.l}`);
     box.addEventListener('change', () => {
-      if (box.checked) progress.checked[x.id] = true; else delete progress.checked[x.id];
-      changed();
+      const on = box.checked;
+      changed((s) => { if (on) s.checked[x.id] = true; else delete s.checked[x.id]; });
     });
     label.appendChild(box);
     const body = el('div', 'cr-body');
@@ -124,7 +160,7 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
       el('p', 'cr-lab', 'Time logged'), el('p', 'cr-big', `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`));
     const btns = el('div', 'cr-btns');
     for (const n of [15, 30, 60, -15]) {
-      const b = button(`add-${n}`, 'cr-add', n > 0 ? `+${n}` : '−15', () => { progress.min[w.id] = Math.max(0, (progress.min[w.id] || 0) + n); changed(); });
+      const b = button(`add-${n}`, 'cr-add', n > 0 ? `+${n}` : '−15', () => changed((s) => { s.min[w.id] = Math.max(0, (s.min[w.id] || 0) + n); }));
       b.setAttribute('aria-label', n > 0 ? `Add ${n} minutes` : 'Subtract 15 minutes');
       btns.appendChild(b);
     }
@@ -139,8 +175,7 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
       input.value = progress.quiz[w.id] === undefined ? '' : String(progress.quiz[w.id]);
       input.addEventListener('change', () => {
         const v = String(input.value).trim() === '' ? NaN : Number(input.value);
-        if (Number.isFinite(v)) progress.quiz[w.id] = Math.min(100, Math.max(0, v)); else delete progress.quiz[w.id];
-        changed();
+        changed((s) => { if (Number.isFinite(v)) s.quiz[w.id] = Math.min(100, Math.max(0, v)); else delete s.quiz[w.id]; });
       });
       lab.appendChild(input);
       side.appendChild(lab);
@@ -150,7 +185,7 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
       const sel = keep('essay', el('select', 'td-field'));
       for (const s of ESSAY_STATES) { const o = el('option', '', s); o.value = s; sel.appendChild(o); }
       sel.value = progress.essay[w.id] || ESSAY_STATES[0];
-      sel.addEventListener('change', () => { progress.essay[w.id] = sel.value; changed(); });
+      sel.addEventListener('change', () => { const v = sel.value; changed((s) => { s.essay[w.id] = v; }); });
       lab.appendChild(sel);
       side.appendChild(lab);
     }
@@ -202,6 +237,8 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
     loaded = false;
     open = -1;
     nodes = new Map();
+    pending = [];
+    writing = Promise.resolve();
     for (const id of ['cr-stats', 'cr-strip', 'cr-panel']) $(id).replaceChildren();
     say('');
     setError('');
@@ -227,6 +264,7 @@ export function createCourse({ data, course, showScreen, rail = { show() {} }, d
 
   $('cr-retry').addEventListener('click', load);
   globalThis.addEventListener?.('pagehide', flush);
+  doc.addEventListener?.('visibilitychange', () => { if (doc.visibilityState === 'visible') refresh(); else flush(); });
 
   return {
     async show(door) {

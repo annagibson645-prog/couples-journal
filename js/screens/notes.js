@@ -7,6 +7,7 @@ import { NOTE_MAX, formatNoteTime, countLabel, checkNote, isOwn, authorOf, oldes
 import { sourceLabel } from '../lib/send.js';
 import { makeEl, messageOf } from './shared.js';
 import { createDictation } from './dictation.js';
+import { watchSync } from '../lib/sync.js';
 
 const LABEL = { hers: 'Hers', his: 'His' };
 const EMPTY_FEED = 'No notes yet. Leave the first one.';
@@ -218,6 +219,7 @@ export function createNotes({ data, showScreen, rail = { show() {} }, document: 
       updateCount();
       scrollToNewest();
       announce('Note left');
+      watchSync(data, announce, 'Note left', () => tk === token);
     } catch (err) {
       // The words stay in the box so nothing typed is lost.
       if (tk === token) setError(messageOf(err, 'Could not leave your note. Please try again.'));

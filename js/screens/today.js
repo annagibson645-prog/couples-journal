@@ -5,10 +5,12 @@ import { dayKey } from '../lib/days.js';
 import { moodWord, moodLabel, moonFraction, formatDateHeading, entryWhen, wordCount, formatWordCount } from '../lib/today.js';
 import { makeEl, messageOf, collapsibleText, entrySendButton } from './shared.js';
 import { createDictation } from './dictation.js';
+import { watchSync } from '../lib/sync.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const NOTHING_TO_SAVE = 'There is nothing to save yet. Write a few words first, then save.';
 const SAVED = 'Saved on this device, then synced';
+const MOOD_NOT_LOADED = "Today's mood hasn't loaded, so nothing was changed. Check your connection and try again.";
 const REFRESH_FAILED = "Saved, but we couldn't refresh the list. Reopen Today to see it.";
 
 // deps: { data, showScreen, rail?, document?, win?, now?, debounceMs? }
@@ -22,6 +24,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
   let who = 'hers';
   let score = null;          // the mood last saved (or loaded) for today
   let savedNote = '';        // the few words last saved (or loaded) for today
+  let moodReady = false;     // true once today's stored mood is known; nothing is written over it before that
   let day = dayKey(now());
   let token = 0;             // bumps on show/clear so late replies are ignored
   let confirming = null;     // id of the entry showing "Delete this entry?"
@@ -46,6 +49,8 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     const s = $('td-status');
     s.textContent = SAVED;
     s.hidden = false;
+    const t = token;
+    watchSync(data, (text) => { s.textContent = text; }, SAVED, () => t === token && !s.hidden);
   }
   function clearStatus() {
     $('td-status').hidden = true;
@@ -60,6 +65,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     day = d;
     score = null;
     savedNote = '';
+    moodReady = false;
     $('td-date').textContent = formatDateHeading(now());
     showMood(null);
     updateHint();
@@ -133,11 +139,36 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     if ($('td-mood-clear')) $('td-mood-clear').hidden = !n;
   }
 
+  // Reads today's stored mood and shows it. Words already typed in the field are kept.
+  async function loadMood(t) {
+    const asked = day;
+    const moods = await data.getMoods();
+    if (t !== token || asked !== day) return false;
+    const today = moods[asked];
+    if (today && Number.isInteger(today.score)) {
+      score = today.score;
+      savedNote = today.note || '';
+      if (!$('td-note').value) $('td-note').value = savedNote;
+      showMood(score);
+    }
+    moodReady = true;
+    return true;
+  }
+  // Before writing a mood: make sure the stored one is known, so it cannot be blanked by accident.
+  async function ensureMood(t) {
+    if (moodReady) return true;
+    try { return await loadMood(t); } catch (e) {
+      if (t === token) setError(MOOD_NOT_LOADED);
+      return false;
+    }
+  }
+
   async function chooseMood(n) {
     syncDay();
     const t = token;
-    const previous = score;
     clearStatus();
+    if (!(await ensureMood(t))) return;
+    const previous = score;
     showMood(n);
     $('td-hint').hidden = true;
     const note = $('td-note').value.trim();
@@ -178,9 +209,10 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
   // until a moon is chosen the words simply wait in the field.
   async function saveNote() {
     syncDay();
+    const t = token;
+    if (!(await ensureMood(t))) return;
     const note = $('td-note').value.trim();
     if (score === null || note === savedNote) return;
-    const t = token;
     try {
       await data.saveMood(day, score, note);
       if (t !== token) return;
@@ -372,6 +404,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
     token += 1;
     score = null;
     savedNote = '';
+    moodReady = false;
     confirming = null;
     editing = null;
     entries = [];
@@ -435,15 +468,7 @@ export function createToday({ data, showScreen, rail = { show() {} }, sheet = nu
         }
       } catch (e) { /* no draft to restore is fine */ }
       try {
-        const moods = await data.getMoods();
-        if (t !== token) return;
-        const today = moods[day];
-        if (today && Number.isInteger(today.score)) {
-          score = today.score;
-          savedNote = today.note || '';
-          $('td-note').value = savedNote;
-          showMood(score);
-        }
+        if (!(await loadMood(t))) return;
         updateHint();
         await loadEntries(t);
       } catch (err) {
