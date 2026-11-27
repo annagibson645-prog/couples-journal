@@ -143,7 +143,8 @@ describe('shared notes', () => {
     const ref = as(HER).doc('notes/herNote');
     await assertSucceeds(ref.update({ text: 'changed', editedAt: Date.now() }));
     await assertFails(as(HIS).doc('notes/herNote').update({ text: 'his words', editedAt: Date.now() }));
-    await assertFails(ref.update({ text: 'no stamp' }));
+    // A never-edited note cannot be changed without the stamp that shows "edited"; later edits keep that stamp.
+    await assertFails(as(HIS).doc('notes/hisNote').update({ text: 'no stamp' }));
     await assertFails(ref.update({ text: '', editedAt: Date.now() }));
     await assertFails(ref.update({ text: 'x'.repeat(2001), editedAt: Date.now() }));
     await assertFails(ref.update({ text: 'y', editedAt: Date.now() + 3600000 }));
