@@ -52,6 +52,8 @@ export function createLazyAdapter(load) {
     getDraft: forward('getDraft'),
     addNote: forward('addNote'),
     deleteNote: forward('deleteNote'),
+    getCourse: forward('getCourse'),
+    saveCourse: forward('saveCourse'),
     updateNote: forward('updateNote'),
   };
 }

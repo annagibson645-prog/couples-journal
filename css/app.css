@@ -144,14 +144,14 @@ button { -webkit-appearance: none; appearance: none; }
   .col, .col .rule { transition: none; }
 }
 
-/* Phones: each door is one short row (emblem beside the words), so all three fit one screen. */
 @media (max-width: 760px) {
-  .stage .col { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 16px; align-content: center; justify-items: start; padding: 22px 20px; --size: 104px; }
-  .stage .col .sigil { grid-column: 1; grid-row: 1 / span 3; justify-self: center; }
-  .stage .col .kicker { grid-column: 2; grid-row: 1; margin: 0; text-align: left; }
-  .stage .col .name { grid-column: 2; grid-row: 2; margin: 4px 0 0; font-size: 32px; text-align: left; }
-  .stage .col .tag { grid-column: 2; grid-row: 3; margin: 4px 0 0; text-align: left; }
-  .stage .col .rule { display: none; }
+  /* The three doors share the whole screen, a third each; emblem above the words, centred. */
+  #screen-front, #screen-front .stage { flex: 1 0 auto; }
+  .stage .col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 190px; padding: 12px 16px; --size: min(112px, 15vh); }
+  .stage .col .sigil { flex: none; }
+  .stage .col .kicker { margin: 8px 0 0; text-align: center; }
+  .stage .col .name { margin: 2px 0 0; text-align: center; }
+  .stage .col .tag { margin: 2px 0 0; text-align: center; }
 }
 /* --- css/signin.css --- */
 /* Sign-in and gate screens. The sigil itself is cloned from the front page and
@@ -601,3 +601,47 @@ html.sd-lock { overflow: hidden; }
 .nt-edited { font-size: 13px; opacity: .8; }
 .nt-edit { min-height: 96px; resize: vertical; }
 .nt-edit-actions { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
+/* --- css/course.css --- */
+/* The shared course tracker. Shares .jscreen, .rail, .td-main and .td-* with the journal screens.
+   Three track colours, with darker ones on the light theme. */
+.cr-s { --track: #ee7a9b; } .cr-l { --track: #74dacd; } .cr-i { --track: #ebc067; }
+:root[data-theme="light"] .cr-s { --track: #a42a55; } :root[data-theme="light"] .cr-l { --track: #0f645e; } :root[data-theme="light"] .cr-i { --track: #7a5300; }
+.cr-main { max-width: 980px; }
+.cr-lab { display: block; margin: 8px 0 0; font: italic 400 15px/1.45 'Newsreader', Georgia, 'Times New Roman', serif; color: var(--muted); }
+.cr-stats { display: flex; flex-wrap: wrap; gap: 10px 30px; margin-top: 14px; }
+.cr-stat { display: flex; flex-direction: column; }
+.cr-stat b { font: 400 28px/1.1 'Fraunces', Georgia, 'Times New Roman', serif; }
+.cr-stat span { font-size: 14px; color: var(--muted); }
+.cr-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 14px; }
+.cr-key { color: var(--track); }
+.cr-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin-top: 18px; }
+.cr-week { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 4px; border: 1px solid var(--line); border-radius: 14px;
+  background: none; color: var(--fg); cursor: pointer; font: 400 14px/1.2 'Newsreader', Georgia, 'Times New Roman', serif; text-align: center; overflow-wrap: break-word; overflow-wrap: anywhere; }
+.cr-week[aria-pressed="true"] { border: 2px solid var(--track); padding: 9px 3px; }
+.cr-moon { width: 40px; height: 40px; color: var(--track); }
+.cr-wt, .cr-wc { font-size: 12px; color: var(--muted); }
+.cr-panel { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; margin-top: 20px; }
+.cr-panel > .cr-lab { grid-column: 1 / -1; }
+.cr-card, .cr-log { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; }
+.cr-h2 { margin: 4px 0 0; font: italic 400 30px/1.15 'Fraunces', Georgia, 'Times New Roman', serif; }
+.cr-focus { margin: 10px 0 0; font: italic 400 18px/1.5 'Newsreader', Georgia, 'Times New Roman', serif; }
+.cr-h3 { margin: 18px 0 4px; font: italic 400 20px 'Fraunces', Georgia, 'Times New Roman', serif; color: var(--track); }
+.cr-log .cr-h3 { margin-top: 0; }
+.cr-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); border-top: 1px solid var(--line); }
+.cr-chk { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+.cr-chk input { width: 24px; height: 24px; margin: 0; accent-color: var(--track); cursor: pointer; }
+.cr-body { min-width: 0; padding: 9px 0 11px; overflow-wrap: break-word; overflow-wrap: anywhere; }
+.cr-title { font-size: 18px; }
+.cr-title a { text-decoration: underline; text-underline-offset: 4px; }
+.cr-done .cr-title { text-decoration: line-through; opacity: .6; }
+.cr-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: 15px; color: var(--muted); }
+.cr-kind { color: var(--track); }
+.cr-tag { padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; }
+.cr-qs { margin: 0; padding-left: 20px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+.cr-big { margin: 2px 0 0; font: 400 30px/1.1 'Fraunces', Georgia, 'Times New Roman', serif; }
+.cr-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cr-add { min-width: 52px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--fg); cursor: pointer; font: 400 16px 'Newsreader', Georgia, 'Times New Roman', serif; }
+.cr-log label .td-field { display: block; background: var(--bg); }
+.cr-save { margin: 14px 0 0; min-height: 1.4em; }
+@media (max-width: 900px) { .cr-panel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .cr-main { max-width: none; } .cr-card, .cr-log { padding: 14px; } }

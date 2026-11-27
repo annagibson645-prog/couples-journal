@@ -1,5 +1,6 @@
 // Demo adapter: implements the data interface (see contract.md) over
 // localStorage. Not secure and not private: sample mode only.
+import { normalizeProgress } from '../lib/course.js';
 import { cloneData } from '../lib/clone.js';
 import { dayKey } from '../lib/days.js';
 import { isValidScore } from '../lib/moodlogic.js';
@@ -219,6 +220,10 @@ export function createDemoAdapter(given) {
       write('notes', all.map((n) => (n.id === id ? { ...n, text, edited: true } : n)));
       emitNotes();
     },
+
+    // This person's own ticks, hours, quiz scores and essay states.
+    async getCourse() { return normalizeProgress(read('course:' + requireSession().door)); },
+    async saveCourse(progress) { write('course:' + requireSession().door, normalizeProgress(progress)); },
 
     async deleteNote(id) {
       const s = requireSession();

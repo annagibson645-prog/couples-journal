@@ -8,3 +8,4 @@ Thumbs.db
 firebase.local.json
 dist/
 .claude/
+private/

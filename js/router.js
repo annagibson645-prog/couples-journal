@@ -8,11 +8,13 @@
 const UNSYNCED = 'Some of your writing has not been saved online yet. Signing out now will discard it. Sign out anyway?';
 const NOT_WIPED = "Close the journal's other tabs, then sign out again.";
 
-export function createRouter({ demo = false, data, today, lookback, save, notes = { show() {}, leave() {}, clear() {} }, sheet = { clear() {} }, rails = [], showScreen, showGate, confirm = (text) => globalThis.confirm(text) }) {
+export function createRouter({ demo = false, data, today, lookback, save, notes = { show() {}, leave() {}, clear() {} }, course = { show() {}, leave() {}, clear() {} }, sheet = { clear() {} }, rails = [], showScreen, showGate, confirm = (text) => globalThis.confirm(text) }) {
   // Sign out: wait for a pending draft to be written, THEN wipe, so the write
   // cannot land after (and undo) the wipe.
   async function signOut() {
     try { await today.leave(); } catch (e) { /* a draft must never block sign-out */ }
+    try { await course.leave(); } catch (e) { /* a tick must never block sign-out */ }
+    course.clear();
     today.clear();
     lookback.clear();
     save.clear();
@@ -40,6 +42,7 @@ export function createRouter({ demo = false, data, today, lookback, save, notes 
     if (name === 'signout') name = 'front';
     today.leave(); // saves a draft that was still waiting
     notes.leave(); // stops listening for notes
+    course.leave(); // saves a tick that was still waiting
     sheet.clear(); // no half-written message survives a change of screen
     if (name === 'front') { showScreen('front'); return undefined; } // still signed in
     const session = data.currentSession();
@@ -48,6 +51,7 @@ export function createRouter({ demo = false, data, today, lookback, save, notes 
     if (name === 'lookback') return lookback.show(session.door);
     if (name === 'save') return save.show(session.door);
     if (name === 'notes') return notes.show(session.door);
+    if (name === 'course') return course.show(session.door);
     return undefined;
   }
 

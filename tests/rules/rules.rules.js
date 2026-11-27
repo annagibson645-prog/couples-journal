@@ -166,6 +166,20 @@ describe('shared notes', () => {
   });
 });
 
+describe('course progress', () => {
+  const ok = () => ({ checked: { 'W1-0': true }, min: { W1: 30 }, quiz: {}, essay: {}, updatedAt: 1 });
+  test('each person reads and writes only their own, in the right shape', async () => {
+    const path = `users/${HER}/course/progress`;
+    await assertSucceeds(as(HER).doc(path).set(ok()));
+    await assertSucceeds(as(HER).doc(path).get());
+    await assertFails(as(HIS).doc(path).get());
+    await assertFails(as(HIS).doc(path).set(ok()));
+    await assertFails(as(HER).doc(path).set({ ...ok(), admin: true }));
+    await assertFails(as(HER).doc(path).set({ ...ok(), checked: 'all' }));
+    await assertFails(as(HER).doc(`users/${HER}/course/other`).set(ok()));
+  });
+});
+
 describe('validation of moods, entries and drafts', () => {
   test('mood score must be an integer from 1 to 10', async () => {
     const db = as(HER);

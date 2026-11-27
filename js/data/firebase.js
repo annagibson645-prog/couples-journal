@@ -9,6 +9,7 @@
 // message), and nothing here logs credentials, tokens or document contents.
 import { dayKey } from '../lib/days.js';
 import { isValidScore } from '../lib/moodlogic.js';
+import { normalizeProgress } from '../lib/course.js';
 
 export const SDK_VERSION = '10.14.1';
 const BASE = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;
@@ -478,6 +479,17 @@ export function createFirebaseAdapter({ sdk, config, now = () => Date.now(), pen
       if (!snap.exists()) throw friendlyError(MSG.noteGone);
       if (snap.data().authorUid !== s.uid) throw friendlyError('You can only change your own notes.');
       await settle(sdk.setDoc(ref, { ...snap.data(), text, editedAt: now() }), pendingMs);
+    }),
+
+    // This person's own ticks, hours, quiz scores and essay states: one document.
+    getCourse: guard(async () => {
+      const s = requireSession();
+      const snap = await sdk.getDoc(sdk.doc(db, 'users', s.uid, 'course', 'progress'));
+      return normalizeProgress(snap.exists() ? snap.data() : null);
+    }),
+    saveCourse: guard(async (progress) => {
+      const s = requireSession();
+      await settle(sdk.setDoc(sdk.doc(db, 'users', s.uid, 'course', 'progress'), { ...normalizeProgress(progress), updatedAt: now() }), pendingMs);
     }),
 
     deleteNote: guard(async (id) => {

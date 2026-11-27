@@ -18,7 +18,7 @@ const NOTES_LINE = 'Little letters for the two of us. Only the two of you can re
 // current 'notes' is the shared Notes variant: violet sigil, a line about Notes,
 // only 'My journal' and 'signout'. Every variant has the back arrow at the top.
 // demo (sample mode): there is no one to sign out, so there is no "Sign out" button.
-export function createRail({ host, current, onNavigate, demo = false, document: doc = globalThis.document }) {
+export function createRail({ host, current, onNavigate, demo = false, courseTitle = null, document: doc = globalThis.document }) {
   const el = makeEl(doc);
   const inner = el('div', 'rail-in');
   const sigil = el('div', 'rail-sigil');
@@ -42,6 +42,8 @@ export function createRail({ host, current, onNavigate, demo = false, document: 
   // Sign out stays in the menu; sample mode has nobody to sign out.
   const links = (isNotes ? [{ key: 'today', label: 'My journal' }, { key: 'signout', label: 'Sign out' }] : SECTIONS)
     .filter((s) => !(demo && s.key === 'signout'));
+  // The shared course, when there is one, sits just after Notes on every screen.
+  if (courseTitle) links.splice(isNotes ? 1 : links.findIndex((s) => s.key === 'notes') + 1, 0, { key: 'course', label: courseTitle });
   for (const s of links) {
     const b = el('button', '', s.label);
     b.type = 'button';

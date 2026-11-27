@@ -2,6 +2,7 @@
 // (before Safari 17) fetch them all in parallel instead of walking the nested import chain.
 // The URLs match the real imports exactly, so each module is fetched and run once. app.js goes last, then started.js (it only sets the start flag).
 import './config.js';
+import './course-data.js';
 import './data/demo.js';
 import './data/index.js';
 import './data/sample-seed.js';
@@ -9,6 +10,7 @@ import './doors.js';
 import './firebase-config.js';
 import './lib/chart.js';
 import './lib/clone.js';
+import './lib/course.js';
 import './lib/days.js';
 import './lib/dictation.js';
 import './lib/docx.js';
@@ -27,6 +29,7 @@ import './open-door.js';
 import './router.js';
 import './screens/banner.js';
 import './screens/chart.js';
+import './screens/course.js';
 import './screens/dictation.js';
 import './screens/export.js';
 import './screens/lookback.js';

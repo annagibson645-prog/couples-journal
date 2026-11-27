@@ -12,7 +12,7 @@ import { importGraph } from './import-graph.mjs';
 import { tickPath, dotPath } from '../js/lib/sigil.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CSS_SOURCES = ['theme', 'layout', 'sigil', 'signin', 'journal', 'chart', 'export', 'notes'].map((n) => `css/${n}.css`);
+export const CSS_SOURCES = ['theme', 'layout', 'sigil', 'signin', 'journal', 'chart', 'export', 'notes', 'course'].map((n) => `css/${n}.css`);
 const read = (p) => readFileSync(resolve(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 
 export function buildCss() {

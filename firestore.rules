@@ -53,6 +53,17 @@ service cloud.firestore {
         && (!('updatedAt' in d) || d.updatedAt is number);
     }
 
+    // Course progress: one document per person.
+    function validCourse(d) {
+      return d.keys().hasOnly(['checked', 'min', 'quiz', 'essay', 'updatedAt'])
+        && d.keys().hasAll(['checked', 'min', 'quiz', 'essay'])
+        && d.checked is map && d.checked.size() <= 300
+        && d.min is map && d.min.size() <= 60
+        && d.quiz is map && d.quiz.size() <= 60
+        && d.essay is map && d.essay.size() <= 60
+        && (!('updatedAt' in d) || d.updatedAt is number);
+    }
+
     // authorDoor must be the door config/members gives this very login.
     function validNote(d) {
       return d.keys().hasOnly(['authorUid', 'authorDoor', 'text', 'createdAt', 'source'])
@@ -96,6 +107,11 @@ service cloud.firestore {
         && d.text is string && d.text.size() >= 1 && d.text.size() <= 2000
         && d.editedAt is number
         && d.editedAt <= request.time.toMillis() + 300000;
+    }
+
+    match /users/{uid}/course/progress {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validCourse(request.resource.data);
     }
 
     // Shared notes: members read and add; only the author edits the words or deletes.

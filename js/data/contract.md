@@ -24,6 +24,8 @@ getDraft(): Promise<string>                                   // '' when there i
 addNote(text: string, opts?: { source?: 'entry' }): Promise<string>  // `source: 'entry'` marks a note sent from a journal entry: the adapter MUST store it on the note and return it from listenNotes; any other value is ignored. The note's author (`authorDoor`) is fixed when `addNote` is called, not when the write resolves. Also: stored as given by the adapter; the screen trims it at the ends (the demo adapter does not)
 listenNotes(cb: (notes: Array<{id,authorDoor,text,createdAt,source?:'entry'}>) => void, onError?: (err: Error) => void): () => void   // `onError` gets a friendly Error on permission-denied or a network failure; the demo never calls it
 updateNote(id: string, text: string): Promise<void>         // own notes only; new words, nothing else changes; listenNotes then returns `edited: true`
+getCourse(): Promise<{checked,min,quiz,essay}>               // this person's own course progress (empty maps when none)
+saveCourse(progress): Promise<void>                          // replaces it; see js/lib/course.js normalizeProgress
 deleteNote(id: string): Promise<void>                      // rejects for a note the signed-in person did not write
 ```
 

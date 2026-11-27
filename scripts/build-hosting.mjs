@@ -2,7 +2,7 @@
 // MODE switched to 'firebase' and the project's web settings filled in. The settings come
 // from firebase.local.json, which is not committed; the committed site stays in sample mode.
 //   node scripts/build-hosting.mjs
-import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,9 +26,16 @@ export function liveModeSource(src) {
   return next;
 }
 
-export function buildHosting(settings, out = resolve(ROOT, 'dist')) {
+// The private course, if there is one on this computer (private/ is not committed).
+export function courseSource(course) {
+  if (!course || !course.title || !Array.isArray(course.weeks)) throw new Error('private/course.json is not a course.');
+  return `// Written by scripts/build-hosting.mjs from private/course.json.\nexport const COURSE = ${JSON.stringify(course)};\n`;
+}
+
+export function buildHosting(settings, out = resolve(ROOT, 'dist'), courseFile = resolve(ROOT, 'private/course.json')) {
   const config = liveConfigSource(settings); // check everything before touching dist/
   const mode = liveModeSource(readFileSync(resolve(ROOT, 'js/config.js'), 'utf8'));
+  const course = existsSync(courseFile) ? courseSource(JSON.parse(readFileSync(courseFile, 'utf8'))) : null;
   rmSync(out, { recursive: true, force: true });
   mkdirSync(resolve(out, 'css'), { recursive: true });
   cpSync(resolve(ROOT, 'index.html'), resolve(out, 'index.html'));
@@ -38,6 +45,7 @@ export function buildHosting(settings, out = resolve(ROOT, 'dist')) {
   cpSync(resolve(ROOT, 'js'), resolve(out, 'js'), { recursive: true, filter: (p) => !p.endsWith('.md') });
   writeFileSync(resolve(out, 'js/config.js'), mode);
   writeFileSync(resolve(out, 'js/firebase-config.js'), config);
+  if (course) writeFileSync(resolve(out, 'js/course-data.js'), course);
   return out;
 }
 

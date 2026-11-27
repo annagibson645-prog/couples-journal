@@ -117,6 +117,7 @@
   <!-- modulepreload:start -->
   <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/course-data.js">
   <link rel="modulepreload" href="js/data/demo.js">
   <link rel="modulepreload" href="js/data/index.js">
   <link rel="modulepreload" href="js/data/sample-seed.js">
@@ -124,6 +125,7 @@
   <link rel="modulepreload" href="js/firebase-config.js">
   <link rel="modulepreload" href="js/lib/chart.js">
   <link rel="modulepreload" href="js/lib/clone.js">
+  <link rel="modulepreload" href="js/lib/course.js">
   <link rel="modulepreload" href="js/lib/days.js">
   <link rel="modulepreload" href="js/lib/dictation.js">
   <link rel="modulepreload" href="js/lib/docx.js">
@@ -142,6 +144,7 @@
   <link rel="modulepreload" href="js/router.js">
   <link rel="modulepreload" href="js/screens/banner.js">
   <link rel="modulepreload" href="js/screens/chart.js">
+  <link rel="modulepreload" href="js/screens/course.js">
   <link rel="modulepreload" href="js/screens/dictation.js">
   <link rel="modulepreload" href="js/screens/export.js">
   <link rel="modulepreload" href="js/screens/lookback.js">
@@ -412,6 +415,22 @@
         <p class="td-error dc-alert" id="nt-dc-alert" role="alert"></p>
         <p class="nt-count" id="nt-count" hidden></p>
       </div>
+    </section>
+  </main>
+
+  <main class="screen jscreen course" id="screen-course" hidden>
+    <aside class="rail" data-rail="course"></aside>
+    <section class="td-main cr-main">
+      <h1 class="td-date" id="cr-title" tabindex="-1"></h1>
+      <p class="cr-lab" id="cr-dates"></p>
+      <p class="cr-lab" id="cr-intro"></p>
+      <div class="cr-stats" id="cr-stats"></div>
+      <div class="cr-legend" id="cr-legend"></div>
+      <p class="td-error" id="cr-error" role="alert" hidden></p>
+      <button class="si-go" id="cr-retry" type="button" hidden>Try again</button>
+      <nav class="cr-strip" id="cr-strip" aria-label="Weeks"></nav>
+      <div class="cr-panel" id="cr-panel"></div>
+      <p class="cr-lab cr-save" id="cr-save" role="status"></p>
     </section>
   </main>
 

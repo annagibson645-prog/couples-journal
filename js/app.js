@@ -9,6 +9,8 @@ import { createLookback } from './screens/lookback.js';
 import { createExport } from './screens/export.js';
 import { createNotes } from './screens/notes.js';
 import { createRail } from './screens/rail.js';
+import { createCourse } from './screens/course.js';
+import { COURSE } from './course-data.js';
 import { createSendSheet } from './screens/send-sheet.js';
 import { createRouter } from './router.js';
 import { guarded, reportProblem } from './lib/fatal.js';
@@ -16,7 +18,7 @@ import { createHistory } from './lib/history.js';
 
 // Duplicated in the inline pre-paint script in index.html; keep in sync.
 const THEME_KEY = 'journal-theme';
-const SCREENS = ['front', 'signin', 'gate', 'today', 'lookback', 'save', 'notes'];
+const SCREENS = ['front', 'signin', 'gate', 'today', 'lookback', 'save', 'notes', 'course'];
 
 let trail = { record() {} }; // browser history, set up by init()
 
@@ -76,8 +78,8 @@ function init() {
   });
   const demo = MODE === 'demo';
   // One rail component, one instance per journal screen; sections share one router.
-  const railFor = (current) => createRail({ host: document.querySelector(`[data-rail="${current}"]`), current, demo, onNavigate: (k) => router.navigate(k) });
-  const rails = [railFor('today'), railFor('lookback'), railFor('save'), railFor('notes')];
+  const railFor = (current) => createRail({ host: document.querySelector(`[data-rail="${current}"]`), current, demo, courseTitle: COURSE && COURSE.title, onNavigate: (k) => router.navigate(k) });
+  const rails = [railFor('today'), railFor('lookback'), railFor('save'), railFor('notes'), railFor('course')];
   // One send dialog for Today and Look back. Its text is wiped wherever the screens wipe theirs.
   const sheet = createSendSheet({ data, doc: document, getViewerDoor: () => { const s = data.currentSession(); return s && s.door; } });
   const today = createToday({ data, showScreen, rail: rails[0], sheet });
@@ -92,9 +94,11 @@ function init() {
     sheet.clear();
   };
   const notes = createNotes({ data, showScreen, rail: rails[3], demo, beforeSwitch });
-  const router = createRouter({ demo, data, today, lookback, save, notes, sheet, rails, showScreen, showGate });
+  // The shared course exists only where its private content was built in.
+  const course = COURSE ? createCourse({ data, course: COURSE, showScreen, rail: rails[4] }) : undefined;
+  const router = createRouter({ demo, data, today, lookback, save, notes, course, sheet, rails, showScreen, showGate });
   const signOut = router.signOut;
-  const BACKABLE = ['today', 'lookback', 'save', 'notes'];
+  const BACKABLE = ['today', 'lookback', 'save', 'notes', 'course'];
   trail = createHistory({ go: (name) => router.navigate(BACKABLE.includes(name) ? name : 'front') });
   let doors;
   // Wait for the data layer (sign-in restored, or the real backend loaded) before any door can open.
